@@ -1,0 +1,1077 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  SUPER_ADMIN
+  ADMIN
+  SCHOOL_ADMIN
+  VENDOR_OWNER
+  VENDOR_STAFF
+}
+
+enum SchoolStatus {
+  ACTIVE
+  BLOCKED
+  PENDING
+}
+
+enum VendorStatus {
+  ACTIVE
+  BLOCKED
+  PENDING
+}
+
+enum LinkStatus {
+  REQUESTED
+  ACTIVE
+  REJECTED
+  TERMINATED
+}
+
+enum ItemType {
+  PRODUCT
+  SERVICE
+  COURSE
+}
+
+enum RequirementStatus {
+  DRAFT
+  SENT
+  CLOSED
+  CANCELLED
+}
+
+enum QuotationStatus {
+  SUBMITTED
+  ACCEPTED
+  REJECTED
+  EXPIRED
+  WITHDRAWN
+}
+
+enum OrderStatus {
+  DRAFT
+  SENT
+  QUOTED
+  ACCEPTED
+  IN_PRODUCTION
+  DISPATCHED
+  DELIVERED
+  COMPLETED
+  CANCELLED
+  REJECTED
+  DISPUTED
+}
+
+enum InvoiceStatus {
+  DRAFT
+  ISSUED
+  PARTIALLY_PAID
+  PAID
+  CANCELLED
+}
+
+enum PaymentStatus {
+  CREATED
+  CAPTURED
+  FAILED
+  REFUNDED
+}
+
+enum CommissionScope {
+  GLOBAL
+  CATEGORY
+  VENDOR
+  SCHOOL
+}
+
+enum CommissionType {
+  PERCENTAGE
+  FLAT
+  SLAB
+}
+
+enum LedgerAccount {
+  SCHOOL
+  PLATFORM_COMMISSION
+  GST_ON_COMMISSION
+  VENDOR_PAYABLE
+  GATEWAY_FEE
+}
+
+enum LedgerDirection {
+  DEBIT
+  CREDIT
+}
+
+enum SettlementStatus {
+  PENDING
+  APPROVED
+  PAID
+  ON_HOLD
+  FAILED
+}
+
+enum VacancyStatus {
+  DRAFT
+  PENDING_APPROVAL
+  PUBLISHED
+  CLOSED
+  FILLED
+  EXPIRED
+  REJECTED
+  UNPUBLISHED
+}
+
+enum ApplicationStatus {
+  APPLIED
+  SHORTLISTED
+  INTERVIEW
+  OFFERED
+  HIRED
+  REJECTED
+  WITHDRAWN
+}
+
+enum EnquiryStatus {
+  NEW
+  IN_PROGRESS
+  RESOLVED
+  CLOSED
+}
+
+enum AuthTokenType {
+  REFRESH
+  INVITE
+  RESET
+}
+
+enum BlockEntityType {
+  SCHOOL
+  VENDOR
+  USER
+  VACANCY
+  APPLICANT
+  CATALOG_ITEM
+  ORDER
+  PAYMENT
+  SETTLEMENT
+  EMAIL
+  PHONE
+  IP
+}
+
+enum BlockAction {
+  BLOCK
+  UNBLOCK
+}
+
+enum BlockMode {
+  NONE
+  FREEZE_ORDERS
+  LET_ORDERS_FINISH
+}
+
+enum BlocklistType {
+  EMAIL
+  PHONE
+  IP
+}
+
+enum FeatureFlagScope {
+  GLOBAL
+  SCHOOL
+  VENDOR
+}
+
+enum ImpersonationMode {
+  READ_ONLY
+  FULL
+}
+
+model User {
+  id                  String    @id @default(uuid()) @db.Uuid
+  name                String
+  email               String    @unique
+  phone               String?
+  passwordHash        String    @map("password_hash")
+  role                Role
+  schoolId            String?   @map("school_id") @db.Uuid
+  vendorId            String?   @map("vendor_id") @db.Uuid
+  isActive            Boolean   @default(true) @map("is_active")
+  isEmailVerified     Boolean   @default(false) @map("is_email_verified")
+  twoFactorEnabled    Boolean   @default(false) @map("two_factor_enabled")
+  twoFactorSecret     String?   @map("two_factor_secret")
+  lastLoginAt         DateTime? @map("last_login_at")
+  refreshTokenVersion Int       @default(0) @map("refresh_token_version")
+  blockedReason       String?   @map("blocked_reason")
+  blockedAt           DateTime? @map("blocked_at")
+  createdAt           DateTime  @default(now()) @map("created_at")
+  updatedAt           DateTime  @updatedAt @map("updated_at")
+  deletedAt           DateTime? @map("deleted_at")
+
+  tokens AuthToken[]
+
+  @@index([schoolId])
+  @@index([vendorId])
+  @@map("users")
+}
+
+model AuthToken {
+  id        String        @id @default(uuid()) @db.Uuid
+  userId    String        @map("user_id") @db.Uuid
+  type      AuthTokenType
+  tokenHash String        @unique @map("token_hash")
+  expiresAt DateTime      @map("expires_at")
+  usedAt    DateTime?     @map("used_at")
+  createdAt DateTime      @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, type])
+  @@map("auth_tokens")
+}
+
+model School {
+  id             String       @id @default(uuid()) @db.Uuid
+  name           String
+  code           String       @unique
+  address        Json?
+  board          String?
+  contactPerson  String?      @map("contact_person")
+  email          String
+  phone          String?
+  logoUrl        String?      @map("logo_url")
+  studentStrength Int?        @map("student_strength")
+  status         SchoolStatus @default(PENDING)
+  blockedReason  String?      @map("blocked_reason")
+  blockedAt      DateTime?    @map("blocked_at")
+  createdBy      String?      @map("created_by") @db.Uuid
+  createdAt      DateTime     @default(now()) @map("created_at")
+  updatedAt      DateTime     @updatedAt @map("updated_at")
+  deletedAt      DateTime?    @map("deleted_at")
+
+  @@index([status, createdAt(sort: Desc)])
+  @@map("schools")
+}
+
+model Vendor {
+  id           String       @id @default(uuid()) @db.Uuid
+  businessName String       @map("business_name")
+  gstNumber    String?      @map("gst_number")
+  panNumber    String?      @map("pan_number")
+  address      Json?
+  contactPerson String?     @map("contact_person")
+  email        String
+  phone        String?
+  logoUrl      String?      @map("logo_url")
+  serviceAreas String[]     @map("service_areas")
+  categories   String[]
+  ratingAvg    Float        @default(0) @map("rating_avg")
+  ratingCount  Int          @default(0) @map("rating_count")
+  status       VendorStatus @default(PENDING)
+  kycVerified  Boolean      @default(false) @map("kyc_verified")
+  blockedReason String?     @map("blocked_reason")
+  blockedAt    DateTime?    @map("blocked_at")
+  createdBy    String?      @map("created_by") @db.Uuid
+  createdAt    DateTime     @default(now()) @map("created_at")
+  updatedAt    DateTime     @updatedAt @map("updated_at")
+  deletedAt    DateTime?    @map("deleted_at")
+
+  @@index([status, createdAt(sort: Desc)])
+  @@map("vendors")
+}
+
+model VendorDocument {
+  id         String    @id @default(uuid()) @db.Uuid
+  vendorId   String    @map("vendor_id") @db.Uuid
+  type       String
+  fileKey    String    @map("file_key")
+  verifiedAt DateTime? @map("verified_at")
+  createdAt  DateTime  @default(now()) @map("created_at")
+
+  @@index([vendorId])
+  @@map("vendor_documents")
+}
+
+model SchoolVendorLink {
+  id          String     @id @default(uuid()) @db.Uuid
+  schoolId    String     @map("school_id") @db.Uuid
+  vendorId    String     @map("vendor_id") @db.Uuid
+  status      LinkStatus @default(REQUESTED)
+  requestedBy String?    @map("requested_by") @db.Uuid
+  approvedAt  DateTime?  @map("approved_at")
+  terms       String?
+  createdAt   DateTime   @default(now()) @map("created_at")
+  updatedAt   DateTime   @updatedAt @map("updated_at")
+
+  @@unique([schoolId, vendorId])
+  @@index([vendorId, status])
+  @@map("school_vendor_links")
+}
+
+model CatalogItem {
+  id          String   @id @default(uuid()) @db.Uuid
+  vendorId    String   @map("vendor_id") @db.Uuid
+  name        String
+  itemType    ItemType @map("item_type")
+  category    String
+  subCategory String?  @map("sub_category")
+  description String?
+  images      String[]
+  attributes  Json?
+  pricingUnit String?  @map("pricing_unit")
+  isActive    Boolean  @default(true) @map("is_active")
+  blockedAt   DateTime? @map("blocked_at")
+  deletedAt   DateTime? @map("deleted_at")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  sizes CatalogItemSize[]
+
+  @@index([vendorId, isActive])
+  @@index([category])
+  @@map("catalog_items")
+}
+
+model CatalogItemSize {
+  id        String @id @default(uuid()) @db.Uuid
+  itemId    String @map("item_id") @db.Uuid
+  label     String
+  pricePaise BigInt @map("price_paise")
+  stock     Int    @default(0)
+
+  item CatalogItem @relation(fields: [itemId], references: [id], onDelete: Cascade)
+
+  @@index([itemId])
+  @@map("catalog_item_sizes")
+}
+
+model Requirement {
+  id           String            @id @default(uuid()) @db.Uuid
+  schoolId     String            @map("school_id") @db.Uuid
+  title        String
+  academicYear String?           @map("academic_year")
+  deadline     DateTime?
+  status       RequirementStatus @default(DRAFT)
+  attachments  Json?
+  createdBy    String?           @map("created_by") @db.Uuid
+  createdAt    DateTime          @default(now()) @map("created_at")
+  updatedAt    DateTime          @updatedAt @map("updated_at")
+  deletedAt    DateTime?         @map("deleted_at")
+
+  items     RequirementItem[]
+  vendors   RequirementVendor[]
+  quotations Quotation[]
+
+  @@index([schoolId, status, createdAt(sort: Desc)])
+  @@map("requirements")
+}
+
+model RequirementItem {
+  id           String  @id @default(uuid()) @db.Uuid
+  requirementId String @map("requirement_id") @db.Uuid
+  category     String
+  description  String
+  studentCount Int?    @map("student_count")
+  dataFileKey  String? @map("data_file_key")
+  notes        String?
+  createdAt    DateTime @default(now()) @map("created_at")
+
+  requirement Requirement @relation(fields: [requirementId], references: [id], onDelete: Cascade)
+  sizes       RequirementItemSize[]
+
+  @@index([requirementId])
+  @@map("requirement_items")
+}
+
+model RequirementItemSize {
+  id                String @id @default(uuid()) @db.Uuid
+  requirementItemId String @map("requirement_item_id") @db.Uuid
+  size              String
+  qty               Int
+
+  requirementItem RequirementItem @relation(fields: [requirementItemId], references: [id], onDelete: Cascade)
+
+  @@index([requirementItemId])
+  @@map("requirement_item_sizes")
+}
+
+model RequirementVendor {
+  id            String    @id @default(uuid()) @db.Uuid
+  requirementId String    @map("requirement_id") @db.Uuid
+  vendorId      String    @map("vendor_id") @db.Uuid
+  sentAt        DateTime? @map("sent_at")
+  createdAt     DateTime  @default(now()) @map("created_at")
+
+  requirement Requirement @relation(fields: [requirementId], references: [id], onDelete: Cascade)
+
+  @@unique([requirementId, vendorId])
+  @@index([vendorId])
+  @@map("requirement_vendors")
+}
+
+model Quotation {
+  id            String          @id @default(uuid()) @db.Uuid
+  requirementId String          @map("requirement_id") @db.Uuid
+  schoolId      String          @map("school_id") @db.Uuid
+  vendorId      String          @map("vendor_id") @db.Uuid
+  subtotalPaise BigInt          @map("subtotal_paise")
+  taxPaise      BigInt          @default(0) @map("tax_paise")
+  discountPaise BigInt          @default(0) @map("discount_paise")
+  grandTotalPaise BigInt        @map("grand_total_paise")
+  deliveryDate  DateTime?       @map("delivery_date")
+  validTill     DateTime?       @map("valid_till")
+  terms         String?
+  status        QuotationStatus @default(SUBMITTED)
+  version       Int             @default(1)
+  createdBy     String?         @map("created_by") @db.Uuid
+  createdAt     DateTime        @default(now()) @map("created_at")
+  updatedAt     DateTime        @updatedAt @map("updated_at")
+
+  requirement Requirement @relation(fields: [requirementId], references: [id])
+  items       QuotationItem[]
+
+  @@index([requirementId, status])
+  @@index([vendorId, status, createdAt(sort: Desc)])
+  @@map("quotations")
+}
+
+model QuotationItem {
+  id                 String @id @default(uuid()) @db.Uuid
+  quotationId        String @map("quotation_id") @db.Uuid
+  requirementItemId  String? @map("requirement_item_id") @db.Uuid
+  description        String
+  unitPricePaise     BigInt @map("unit_price_paise")
+  qty                Int
+  totalPaise         BigInt @map("total_paise")
+
+  quotation Quotation @relation(fields: [quotationId], references: [id], onDelete: Cascade)
+
+  @@index([quotationId])
+  @@map("quotation_items")
+}
+
+model Order {
+  id                String      @id @default(uuid()) @db.Uuid
+  orderNo           String      @unique @map("order_no")
+  requirementId     String?     @map("requirement_id") @db.Uuid
+  quotationId       String?     @map("quotation_id") @db.Uuid
+  schoolId          String      @map("school_id") @db.Uuid
+  vendorId          String      @map("vendor_id") @db.Uuid
+  subtotalPaise     BigInt      @map("subtotal_paise")
+  taxPaise          BigInt      @default(0) @map("tax_paise")
+  totalPaise        BigInt      @map("total_paise")
+  commissionRuleId  String?     @map("commission_rule_id") @db.Uuid
+  commissionRateBps Int         @default(0) @map("commission_rate_bps")
+  status            OrderStatus @default(ACCEPTED)
+  expectedDelivery  DateTime?   @map("expected_delivery")
+  deliveredAt       DateTime?   @map("delivered_at")
+  shippingAddress   Json?       @map("shipping_address")
+  paymentStatus     String      @default("UNPAID") @map("payment_status")
+  frozen            Boolean     @default(false)
+  createdAt         DateTime    @default(now()) @map("created_at")
+  updatedAt         DateTime    @updatedAt @map("updated_at")
+
+  items   OrderItem[]
+  history OrderHistory[]
+
+  @@index([schoolId, status, createdAt(sort: Desc)])
+  @@index([vendorId, status, createdAt(sort: Desc)])
+  @@map("orders")
+}
+
+model OrderItem {
+  id             String @id @default(uuid()) @db.Uuid
+  orderId        String @map("order_id") @db.Uuid
+  description    String
+  qty            Int
+  unitPricePaise BigInt @map("unit_price_paise")
+  totalPaise     BigInt @map("total_paise")
+
+  order Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@index([orderId])
+  @@map("order_items")
+}
+
+model OrderHistory {
+  id        String @id @default(uuid()) @db.Uuid
+  orderId   String @map("order_id") @db.Uuid
+  fromStatus String? @map("from_status")
+  toStatus  String @map("to_status")
+  actorId   String? @map("actor_id") @db.Uuid
+  actorRole String? @map("actor_role")
+  note      String?
+  at        DateTime @default(now())
+
+  order Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@index([orderId])
+  @@map("order_history")
+}
+
+model Invoice {
+  id          String        @id @default(uuid()) @db.Uuid
+  invoiceNo   String        @unique @map("invoice_no")
+  orderId     String        @map("order_id") @db.Uuid
+  schoolId    String        @map("school_id") @db.Uuid
+  vendorId    String        @map("vendor_id") @db.Uuid
+  subtotalPaise BigInt      @map("subtotal_paise")
+  taxPaise    BigInt        @default(0) @map("tax_paise")
+  totalPaise  BigInt        @map("total_paise")
+  dueDate     DateTime?     @map("due_date")
+  pdfUrl      String?       @map("pdf_url")
+  status      InvoiceStatus @default(ISSUED)
+  createdAt   DateTime      @default(now()) @map("created_at")
+  updatedAt   DateTime      @updatedAt @map("updated_at")
+
+  @@index([schoolId, status])
+  @@index([orderId])
+  @@map("invoices")
+}
+
+model Payment {
+  id             String        @id @default(uuid()) @db.Uuid
+  invoiceId      String        @map("invoice_id") @db.Uuid
+  orderId        String        @map("order_id") @db.Uuid
+  amountPaise    BigInt        @map("amount_paise")
+  method         String        @default("MOCK")
+  gatewayOrderId String?       @map("gateway_order_id")
+  gatewayPaymentId String?     @map("gateway_payment_id")
+  status         PaymentStatus @default(CREATED)
+  idempotencyKey String        @unique @map("idempotency_key")
+  paidAt         DateTime?     @map("paid_at")
+  createdAt      DateTime      @default(now()) @map("created_at")
+
+  @@index([orderId])
+  @@index([invoiceId])
+  @@map("payments")
+}
+
+model CommissionRule {
+  id             String          @id @default(uuid()) @db.Uuid
+  scope          CommissionScope @default(GLOBAL)
+  category       String?
+  vendorId       String?         @map("vendor_id") @db.Uuid
+  type           CommissionType  @default(PERCENTAGE)
+  rateBps        Int             @default(0) @map("rate_bps")
+  flatPaise      BigInt?         @map("flat_paise")
+  slabs          Json?
+  minPaise       BigInt?         @map("min_paise")
+  maxPaise       BigInt?         @map("max_paise")
+  gstOnCommission Boolean        @default(true) @map("gst_on_commission")
+  effectiveFrom  DateTime        @default(now()) @map("effective_from")
+  effectiveTo    DateTime?       @map("effective_to")
+  status         String          @default("ACTIVE")
+  createdBy      String?         @map("created_by") @db.Uuid
+  createdAt      DateTime        @default(now()) @map("created_at")
+  updatedAt      DateTime        @updatedAt @map("updated_at")
+
+  @@index([scope, category, vendorId])
+  @@map("commission_rules")
+}
+
+model LedgerEntry {
+  id          String          @id @default(uuid()) @db.Uuid
+  orderId     String          @map("order_id") @db.Uuid
+  paymentId   String          @map("payment_id") @db.Uuid
+  account     LedgerAccount
+  direction   LedgerDirection
+  amountPaise BigInt          @map("amount_paise")
+  at          DateTime        @default(now())
+
+  @@index([orderId])
+  @@index([paymentId])
+  @@map("ledger_entries")
+}
+
+model Settlement {
+  id                    String           @id @default(uuid()) @db.Uuid
+  vendorId              String           @map("vendor_id") @db.Uuid
+  periodFrom            DateTime         @map("period_from")
+  periodTo              DateTime         @map("period_to")
+  grossPaise            BigInt           @map("gross_paise")
+  commissionPaise       BigInt           @map("commission_paise")
+  gstOnCommissionPaise  BigInt           @map("gst_on_commission_paise")
+  adjustmentsPaise      BigInt           @default(0) @map("adjustments_paise")
+  netPayablePaise       BigInt           @map("net_payable_paise")
+  status                SettlementStatus @default(PENDING)
+  payoutRef             String?          @map("payout_ref")
+  approvedBy            String?          @map("approved_by") @db.Uuid
+  paidAt                DateTime?        @map("paid_at")
+  createdAt             DateTime         @default(now()) @map("created_at")
+  updatedAt             DateTime         @updatedAt @map("updated_at")
+
+  orders SettlementOrder[]
+
+  @@index([vendorId, status])
+  @@map("settlements")
+}
+
+model SettlementOrder {
+  id           String @id @default(uuid()) @db.Uuid
+  settlementId String @map("settlement_id") @db.Uuid
+  orderId      String @map("order_id") @db.Uuid
+
+  settlement Settlement @relation(fields: [settlementId], references: [id], onDelete: Cascade)
+
+  @@unique([settlementId, orderId])
+  @@map("settlement_orders")
+}
+
+model Vacancy {
+  id             String        @id @default(uuid()) @db.Uuid
+  schoolId       String        @map("school_id") @db.Uuid
+  title          String
+  slug           String        @unique
+  department     String?
+  subject        String?
+  jobType        String        @default("FULL_TIME") @map("job_type")
+  qualification  String?
+  experienceMin  Int?          @map("experience_min")
+  experienceMax  Int?          @map("experience_max")
+  salaryMin      Int?          @map("salary_min")
+  salaryMax      Int?          @map("salary_max")
+  showSalary     Boolean       @default(true) @map("show_salary")
+  openings       Int           @default(1)
+  city           String?
+  state          String?
+  description    String
+  responsibilities String[]
+  lastDate       DateTime      @map("last_date")
+  status         VacancyStatus @default(DRAFT)
+  closureReason  String?       @map("closure_reason")
+  publishedAt    DateTime?     @map("published_at")
+  approvedBy     String?       @map("approved_by") @db.Uuid
+  rejectionReason String?      @map("rejection_reason")
+  viewsCount     Int           @default(0) @map("views_count")
+  applicationsCount Int        @default(0) @map("applications_count")
+  createdBy      String?       @map("created_by") @db.Uuid
+  createdAt      DateTime      @default(now()) @map("created_at")
+  updatedAt      DateTime      @updatedAt @map("updated_at")
+  deletedAt      DateTime?     @map("deleted_at")
+
+  @@index([schoolId, status, createdAt(sort: Desc)])
+  @@index([status, publishedAt(sort: Desc)])
+  @@map("vacancies")
+}
+
+model Application {
+  id             String            @id @default(uuid()) @db.Uuid
+  vacancyId      String            @map("vacancy_id") @db.Uuid
+  schoolId       String            @map("school_id") @db.Uuid
+  referenceCode  String            @unique @map("reference_code")
+  name           String
+  email          String
+  phone          String
+  qualification  String?
+  experienceYears Int?            @map("experience_years")
+  currentLocation String?          @map("current_location")
+  resumeKey      String?           @map("resume_key")
+  coverNote      String?           @map("cover_note")
+  status         ApplicationStatus @default(APPLIED)
+  interviewAt    DateTime?         @map("interview_at")
+  schoolNotes    String?           @map("school_notes")
+  contactUnlockedAt DateTime?      @map("contact_unlocked_at")
+  hireDeclaredAt DateTime?         @map("hire_declared_at")
+  ip             String?
+  appliedAt      DateTime          @default(now()) @map("applied_at")
+  updatedAt      DateTime          @updatedAt @map("updated_at")
+
+  @@unique([vacancyId, email])
+  @@index([schoolId, status, appliedAt(sort: Desc)])
+  @@index([vacancyId])
+  @@map("applications")
+}
+
+model ApplicationHistory {
+  id            String    @id @default(uuid()) @db.Uuid
+  applicationId String    @map("application_id") @db.Uuid
+  status        String
+  note          String?
+  changedBy     String?   @map("changed_by") @db.Uuid
+  at            DateTime  @default(now())
+
+  @@index([applicationId])
+  @@map("application_history")
+}
+
+model Enquiry {
+  id           String        @id @default(uuid()) @db.Uuid
+  type         String        @default("CONTACT")
+  name         String
+  email        String
+  phone        String?
+  organisation String?
+  message      String
+  status       EnquiryStatus @default(NEW)
+  handledBy    String?       @map("handled_by") @db.Uuid
+  createdAt    DateTime      @default(now()) @map("created_at")
+  updatedAt    DateTime      @updatedAt @map("updated_at")
+
+  @@index([status, createdAt(sort: Desc)])
+  @@map("enquiries")
+}
+
+model Message {
+  id          String   @id @default(uuid()) @db.Uuid
+  threadId    String   @map("thread_id") @db.Uuid
+  schoolId    String   @map("school_id") @db.Uuid
+  vendorId    String   @map("vendor_id") @db.Uuid
+  senderId    String   @map("sender_id") @db.Uuid
+  body        String
+  attachments Json?
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  @@index([threadId, createdAt])
+  @@index([schoolId, vendorId])
+  @@map("messages")
+}
+
+model MessageRead {
+  id        String   @id @default(uuid()) @db.Uuid
+  messageId String   @map("message_id") @db.Uuid
+  userId    String   @map("user_id") @db.Uuid
+  readAt    DateTime @default(now()) @map("read_at")
+
+  @@unique([messageId, userId])
+  @@map("message_reads")
+}
+
+model Notification {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String   @map("user_id") @db.Uuid
+  type      String
+  title     String
+  body      String?
+  link      String?
+  isRead    Boolean  @default(false) @map("is_read")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@index([userId, isRead, createdAt(sort: Desc)])
+  @@map("notifications")
+}
+
+model AuditLog {
+  id       String   @id @default(uuid()) @db.Uuid
+  actorId  String?  @map("actor_id") @db.Uuid
+  role     String?
+  action   String
+  entity   String
+  entityId String?  @map("entity_id")
+  before   Json?
+  after    Json?
+  ip       String?
+  userAgent String? @map("user_agent")
+  at       DateTime @default(now())
+
+  @@index([entity, entityId])
+  @@index([actorId])
+  @@map("audit_logs")
+}
+
+model Review {
+  id       String  @id @default(uuid()) @db.Uuid
+  orderId  String  @unique @map("order_id") @db.Uuid
+  schoolId String  @map("school_id") @db.Uuid
+  vendorId String  @map("vendor_id") @db.Uuid
+  rating   Int
+  comment  String?
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@index([vendorId])
+  @@map("reviews")
+}
+
+model AccessBlock {
+  id          String          @id @default(uuid()) @db.Uuid
+  entityType  BlockEntityType @map("entity_type")
+  entityId    String?         @map("entity_id")
+  value       String?
+  action      BlockAction
+  mode        BlockMode       @default(NONE)
+  reason      String
+  byAdminId   String?         @map("by_admin_id") @db.Uuid
+  at          DateTime        @default(now())
+  expiresAt   DateTime?       @map("expires_at")
+  expiredAt   DateTime?       @map("expired_at")
+
+  @@index([entityType, entityId])
+  @@map("access_blocks")
+}
+
+model Blocklist {
+  id        String        @id @default(uuid()) @db.Uuid
+  type      BlocklistType
+  value     String
+  reason    String?
+  createdBy String?       @map("created_by") @db.Uuid
+  createdAt DateTime      @default(now()) @map("created_at")
+
+  @@unique([type, value])
+  @@map("blocklist")
+}
+
+model AdminPermission {
+  id         String   @id @default(uuid()) @db.Uuid
+  adminId    String   @map("admin_id") @db.Uuid
+  permission String
+  grantedBy  String?  @map("granted_by") @db.Uuid
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  @@unique([adminId, permission])
+  @@map("admin_permissions")
+}
+
+model ImpersonationSession {
+  id           String            @id @default(uuid()) @db.Uuid
+  adminId      String            @map("admin_id") @db.Uuid
+  targetUserId String            @map("target_user_id") @db.Uuid
+  mode         ImpersonationMode @default(READ_ONLY)
+  reason       String
+  startedAt    DateTime          @default(now()) @map("started_at")
+  endedAt      DateTime?         @map("ended_at")
+
+  @@index([adminId])
+  @@map("impersonation_sessions")
+}
+
+model FeatureFlag {
+  id        String           @id @default(uuid()) @db.Uuid
+  key       String
+  scope     FeatureFlagScope @default(GLOBAL)
+  scopeId   String?          @map("scope_id")
+  enabled   Boolean          @default(true)
+  updatedBy String?          @map("updated_by") @db.Uuid
+  updatedAt DateTime         @updatedAt @map("updated_at")
+
+  @@unique([key, scope, scopeId])
+  @@map("feature_flags")
+}
+
+model SystemSetting {
+  key       String   @id
+  value     Json
+  updatedBy String?  @map("updated_by") @db.Uuid
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@map("system_settings")
+}
+
+model CmsPage {
+  id        String   @id @default(uuid()) @db.Uuid
+  slug      String   @unique
+  title     String
+  content   Json
+  status    String   @default("PUBLISHED")
+  updatedBy String?  @map("updated_by") @db.Uuid
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@map("cms_pages")
+}
+
+enum PlacementStatus {
+  DECLARED
+  CONFIRMED
+  INVOICED
+  PAID
+  DISPUTED
+  WAIVED
+  CANCELLED
+}
+
+enum PlacementFeeType {
+  FIXED
+  PERCENT_CTC
+}
+
+enum WalletTxnType {
+  TOPUP
+  DEBIT
+  REFUND
+  ADJUSTMENT
+}
+
+enum RiskSeverity {
+  LOW
+  MEDIUM
+  HIGH
+}
+
+enum RiskStatus {
+  OPEN
+  REVIEWING
+  RESOLVED
+  DISMISSED
+}
+
+model PlacementFeeRule {
+  id             String           @id @default(uuid()) @db.Uuid
+  scope          CommissionScope  @default(GLOBAL)
+  schoolId       String?          @map("school_id") @db.Uuid
+  category       String?
+  type           PlacementFeeType @default(FIXED)
+  flatPaise      BigInt?          @map("flat_paise")
+  rateBps        Int              @default(0) @map("rate_bps")
+  minPaise       BigInt?          @map("min_paise")
+  maxPaise       BigInt?          @map("max_paise")
+  gstOnFee       Boolean          @default(true) @map("gst_on_fee")
+  effectiveFrom  DateTime         @default(now()) @map("effective_from")
+  effectiveTo    DateTime?        @map("effective_to")
+  status         String           @default("ACTIVE")
+  createdBy      String?          @map("created_by") @db.Uuid
+  createdAt      DateTime         @default(now()) @map("created_at")
+  updatedAt      DateTime         @updatedAt @map("updated_at")
+
+  @@index([scope, schoolId, status])
+  @@map("placement_fee_rules")
+}
+
+model Placement {
+  id                    String          @id @default(uuid()) @db.Uuid
+  applicationId         String          @unique @map("application_id") @db.Uuid
+  vacancyId             String          @map("vacancy_id") @db.Uuid
+  schoolId              String          @map("school_id") @db.Uuid
+  candidateName         String          @map("candidate_name")
+  candidateEmail        String          @map("candidate_email")
+  candidatePhone        String?         @map("candidate_phone")
+  annualCtcPaise        BigInt?         @map("annual_ctc_paise")
+  feePaise              BigInt          @map("fee_paise")
+  gstPaise              BigInt          @default(0) @map("gst_paise")
+  totalPaise            BigInt          @map("total_paise")
+  status                PlacementStatus @default(DECLARED)
+  offerLetterKey        String?         @map("offer_letter_key")
+  joiningDate           DateTime?       @map("joining_date")
+  schoolConfirmedAt     DateTime?       @map("school_confirmed_at")
+  candidateConfirmedAt  DateTime?       @map("candidate_confirmed_at")
+  confirmationTokenHash String?         @map("confirmation_token_hash")
+  confirmationExpiresAt DateTime?       @map("confirmation_expires_at")
+  invoiceId             String?         @map("invoice_id") @db.Uuid
+  riskFlagId            String?         @map("risk_flag_id") @db.Uuid
+  notes                 String?
+  declaredBy            String?         @map("declared_by") @db.Uuid
+  confirmedBy           String?         @map("confirmed_by") @db.Uuid
+  createdAt             DateTime        @default(now()) @map("created_at")
+  updatedAt             DateTime        @updatedAt @map("updated_at")
+
+  @@index([schoolId, status, createdAt(sort: Desc)])
+  @@index([vacancyId])
+  @@map("placements")
+}
+
+model PlacementInvoice {
+  id            String        @id @default(uuid()) @db.Uuid
+  invoiceNo     String        @unique @map("invoice_no")
+  placementId   String        @unique @map("placement_id") @db.Uuid
+  schoolId      String        @map("school_id") @db.Uuid
+  subtotalPaise BigInt        @map("subtotal_paise")
+  taxPaise      BigInt        @default(0) @map("tax_paise")
+  totalPaise    BigInt        @map("total_paise")
+  status        InvoiceStatus @default(ISSUED)
+  dueDate       DateTime?     @map("due_date")
+  paidAt        DateTime?     @map("paid_at")
+  method        String?
+  createdAt     DateTime      @default(now()) @map("created_at")
+  updatedAt     DateTime      @updatedAt @map("updated_at")
+
+  @@index([schoolId, status])
+  @@map("placement_invoices")
+}
+
+model SchoolWallet {
+  id           String   @id @default(uuid()) @db.Uuid
+  schoolId     String   @unique @map("school_id") @db.Uuid
+  balancePaise BigInt   @default(0) @map("balance_paise")
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  @@map("school_wallets")
+}
+
+model WalletTransaction {
+  id                String        @id @default(uuid()) @db.Uuid
+  walletId          String        @map("wallet_id") @db.Uuid
+  schoolId          String        @map("school_id") @db.Uuid
+  type              WalletTxnType
+  amountPaise       BigInt        @map("amount_paise")
+  balanceAfterPaise BigInt        @map("balance_after_paise")
+  description       String?
+  reference         String?
+  createdBy         String?       @map("created_by") @db.Uuid
+  createdAt         DateTime      @default(now()) @map("created_at")
+
+  @@index([schoolId, createdAt(sort: Desc)])
+  @@map("wallet_transactions")
+}
+
+model ContactUnlock {
+  id            String   @id @default(uuid()) @db.Uuid
+  applicationId String   @unique @map("application_id") @db.Uuid
+  schoolId      String   @map("school_id") @db.Uuid
+  feePaise      BigInt   @default(0) @map("fee_paise")
+  unlockedBy    String?  @map("unlocked_by") @db.Uuid
+  createdAt     DateTime @default(now()) @map("created_at")
+
+  @@index([schoolId])
+  @@map("contact_unlocks")
+}
+
+model AgreementAcceptance {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String?  @map("user_id") @db.Uuid
+  schoolId  String?  @map("school_id") @db.Uuid
+  vendorId  String?  @map("vendor_id") @db.Uuid
+  type      String
+  version   String
+  ip        String?
+  acceptedAt DateTime @default(now()) @map("accepted_at")
+
+  @@index([schoolId, type])
+  @@index([vendorId, type])
+  @@map("agreement_acceptances")
+}
+
+model RiskFlag {
+  id          String       @id @default(uuid()) @db.Uuid
+  type        String
+  severity    RiskSeverity @default(MEDIUM)
+  status      RiskStatus   @default(OPEN)
+  entityType  String       @map("entity_type")
+  entityId    String?      @map("entity_id")
+  schoolId    String?      @map("school_id") @db.Uuid
+  vendorId    String?      @map("vendor_id") @db.Uuid
+  applicationId String?    @map("application_id") @db.Uuid
+  title       String
+  details     Json?
+  resolvedBy  String?      @map("resolved_by") @db.Uuid
+  resolvedAt  DateTime?    @map("resolved_at")
+  resolutionNote String?   @map("resolution_note")
+  createdAt   DateTime     @default(now()) @map("created_at")
+  updatedAt   DateTime     @updatedAt @map("updated_at")
+
+  @@index([status, severity, createdAt(sort: Desc)])
+  @@index([schoolId])
+  @@map("risk_flags")
+}
+
+model MessageScanLog {
+  id            String   @id @default(uuid()) @db.Uuid
+  userId        String?  @map("user_id") @db.Uuid
+  schoolId      String?  @map("school_id") @db.Uuid
+  vendorId      String?  @map("vendor_id") @db.Uuid
+  messageId     String?  @map("message_id") @db.Uuid
+  applicationId String?  @map("application_id") @db.Uuid
+  matched       String
+  action        String
+  createdAt     DateTime @default(now()) @map("created_at")
+
+  @@index([schoolId, createdAt(sort: Desc)])
+  @@map("message_scan_logs")
+}

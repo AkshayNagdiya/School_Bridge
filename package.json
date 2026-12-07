@@ -1,0 +1,25 @@
+{
+  "name": "school-platform",
+  "version": "1.0.0",
+  "private": true,
+  "description": "School Supplies, Services & Vacancy Platform",
+  "workspaces": [
+    "apps/*"
+  ],
+  "scripts": {
+    "dev:api": "npm run dev -w @school/api",
+    "dev:web": "npm run dev -w @school/web",
+    "build": "npm run build -w @school/api && npm run build -w @school/web",
+    "typecheck": "npm run typecheck -w @school/api && npm run typecheck -w @school/web",
+    "db:generate": "npm run db:generate -w @school/api",
+    "db:push": "dotenv -e .env -- npm run db:push -w @school/api",
+    "db:migrate": "dotenv -e .env -- npm run db:migrate -w @school/api",
+    "db:seed": "dotenv -e .env -- npm run db:seed -w @school/api"
+  },
+  "devDependencies": {
+    "dotenv-cli": "7.4.2"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
