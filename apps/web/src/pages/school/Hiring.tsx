@@ -1,9 +1,9 @@
-import { FormEvent, useState } from 'react';
+﻿import { FormEvent, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { CheckCircle2, Plus, Receipt, ShieldCheck } from 'lucide-react';
 import { api, buildQuery } from '../../lib/api';
 import { fmtDate, fmtDateTime, inr } from '../../lib/format';
-import { Badge, Button, Card, DataState, ErrorNote, Field, Input, Modal, PageHeader, Pagination, Table } from '../../components/ui';
+import { Badge, Button, Card, DataState, ErrorNote, Field, Input, Modal, PageHeader, Pagination, PrintButton, Table } from '../../components/ui';
 import type { Meta } from '../../lib/types';
 
 export function SchoolWallet() {
@@ -39,12 +39,12 @@ export function SchoolWallet() {
           <>
             <div className="grid gap-5 lg:grid-cols-[1fr_360px]">
               <Card className="p-6">
-                <p className="text-sm text-slate-500">Available balance</p>
-                <p className="mt-2 text-4xl font-semibold text-slate-900">{inr(data.data.wallet.balancePaise)}</p>
-                <p className="mt-2 text-sm text-slate-500">Funds are used only for hiring activity. Top-ups are simulated in this demo.</p>
+                <p className="text-sm text-ink-500">Available balance</p>
+                <p className="mt-2 text-4xl font-semibold text-ink-900">{inr(data.data.wallet.balancePaise)}</p>
+                <p className="mt-2 text-sm text-ink-500">Funds are used only for hiring activity. Top-ups are simulated in this demo.</p>
               </Card>
               <Card className="p-6">
-                <h3 className="font-semibold text-slate-900">Add funds</h3>
+                <h3 className="font-semibold text-ink-900">Add funds</h3>
                 <form onSubmit={topup} className="mt-3 space-y-3">
                   {err && <ErrorNote>{err}</ErrorNote>}
                   <Field label="Amount (₹)">
@@ -55,19 +55,19 @@ export function SchoolWallet() {
               </Card>
             </div>
             <Card className="mt-5 p-5">
-              <h3 className="font-semibold text-slate-900">Recent wallet activity</h3>
+              <h3 className="font-semibold text-ink-900">Recent wallet activity</h3>
               <div className="mt-3">
                 <DataState isEmpty={(data.data.transactions ?? []).length === 0} emptyText="No wallet activity yet">
-                  <Table head={['Date', 'Type', 'Amount', 'Balance', 'Description']}>
+                  <Table head={['Date', 'Type', 'Amount', 'Balance', 'Description']} toolbar={false}>
                     {(data.data.transactions ?? []).map((t: any) => (
                       <tr key={t.id}>
-                        <td className="px-4 py-3 text-slate-500">{fmtDateTime(t.createdAt)}</td>
+                        <td className="px-4 py-3 text-ink-500">{fmtDateTime(t.createdAt)}</td>
                         <td className="px-4 py-3"><Badge status={t.type}>{t.type}</Badge></td>
-                        <td className={t.type === 'DEBIT' ? 'px-4 py-3 text-red-600' : 'px-4 py-3 text-emerald-600'}>
+                        <td className={t.type === 'DEBIT' ? 'px-4 py-3 text-clay-600' : 'px-4 py-3 text-brand-600'}>
                           {t.type === 'DEBIT' ? '-' : '+'}{inr(t.amountPaise)}
                         </td>
-                        <td className="px-4 py-3 text-slate-600">{inr(t.balanceAfterPaise)}</td>
-                        <td className="px-4 py-3 text-slate-500">{t.description ?? '—'}</td>
+                        <td className="px-4 py-3 text-ink-600">{inr(t.balanceAfterPaise)}</td>
+                        <td className="px-4 py-3 text-ink-500">{t.description ?? '—'}</td>
                       </tr>
                     ))}
                   </Table>
@@ -118,11 +118,11 @@ export function SchoolPlacements() {
 
   return (
     <div>
-      <PageHeader title="Placements" subtitle="Hires recorded from your vacancies and the placement fee invoices raised on them." />
+      <PageHeader title="Placements" subtitle="Hires recorded from your vacancies and the placement fee invoices raised on them." actions={<PrintButton />} />
       {!accepted && (
-        <Card className="mb-5 border-amber-200 bg-amber-50 p-4">
+        <Card className="mb-5 border-marigold-200 bg-marigold-50 p-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex items-start gap-2 text-sm text-amber-800">
+            <div className="flex items-start gap-2 text-sm text-marigold-800">
               <ShieldCheck className="mt-0.5 h-4 w-4" />
               Accept the hiring terms to publish vacancies, unlock candidate contacts and record hires.
             </div>
@@ -134,24 +134,24 @@ export function SchoolPlacements() {
       <DataState loading={isLoading} error={error} isEmpty={!isLoading && (data?.data ?? []).length === 0} emptyText="No placements recorded yet">
         <Table head={['Candidate', 'Role', 'CTC', 'Fee', 'Status', 'Candidate confirmation', 'Invoice', '']}>
           {(data?.data ?? []).map((p: any) => (
-            <tr key={p.id} className="hover:bg-slate-50">
-              <td className="px-4 py-3 font-medium text-slate-700">{p.candidateName}<br /><span className="text-xs text-slate-400">{p.candidateEmail}</span></td>
-              <td className="px-4 py-3 text-slate-600">{p.vacancy?.title ?? '—'}</td>
-              <td className="px-4 py-3 text-slate-600">{p.annualCtcPaise ? inr(p.annualCtcPaise) : '—'}</td>
-              <td className="px-4 py-3 text-slate-600">{inr(p.totalPaise)}</td>
+            <tr key={p.id} className="hover:bg-ink-50">
+              <td className="px-4 py-3 font-medium text-ink-700">{p.candidateName}<br /><span className="text-xs text-ink-400">{p.candidateEmail}</span></td>
+              <td className="px-4 py-3 text-ink-600">{p.vacancy?.title ?? '—'}</td>
+              <td className="px-4 py-3 text-ink-600">{p.annualCtcPaise ? inr(p.annualCtcPaise) : '—'}</td>
+              <td className="px-4 py-3 text-ink-600">{inr(p.totalPaise)}</td>
               <td className="px-4 py-3"><Badge status={p.status} /></td>
               <td className="px-4 py-3">
                 {p.candidateConfirmedAt ? (
-                  <span className="inline-flex items-center gap-1 text-xs font-medium text-emerald-700"><CheckCircle2 className="h-3.5 w-3.5" /> Confirmed</span>
+                  <span className="inline-flex items-center gap-1 text-xs font-medium text-brand-700"><CheckCircle2 className="h-3.5 w-3.5" /> Confirmed</span>
                 ) : (
-                  <span className="text-xs text-slate-500">Awaiting candidate</span>
+                  <span className="text-xs text-ink-500">Awaiting candidate</span>
                 )}
               </td>
               <td className="px-4 py-3">
                 {p.invoice ? (
                   <div>
                     <Badge status={p.invoice.status} />
-                    <p className="mt-1 text-xs text-slate-500">{inr(p.invoice.totalPaise)} {p.invoice.dueDate ? `· due ${fmtDate(p.invoice.dueDate)}` : ''}</p>
+                    <p className="mt-1 text-xs text-ink-500">{inr(p.invoice.totalPaise)} {p.invoice.dueDate ? `· due ${fmtDate(p.invoice.dueDate)}` : ''}</p>
                   </div>
                 ) : '—'}
               </td>
@@ -170,3 +170,4 @@ export function SchoolPlacements() {
     </div>
   );
 }
+

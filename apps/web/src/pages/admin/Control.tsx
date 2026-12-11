@@ -4,7 +4,7 @@ import { Plus, ShieldOff, Trash2 } from 'lucide-react';
 import { api, buildQuery } from '../../lib/api';
 import { fmtDate, fmtDateTime, inr } from '../../lib/format';
 import {
-  Badge, Button, Card, DataState, ErrorNote, Field, Input, Modal, PageHeader, Pagination, Select, Table, Textarea,
+  Badge, Button, Card, ConfirmModal, DataState, ErrorNote, Field, Input, Modal, PageHeader, Pagination, PromptModal, Select, Table, Textarea,
 } from '../../components/ui';
 import type { Meta } from '../../lib/types';
 import { useAuth } from '../../store/auth';
@@ -51,7 +51,7 @@ export function AdminAccess() {
       <PageHeader title="Access & blocks" subtitle="Block schools, vendors, users, vacancies and public identifiers. Unblocking restores access." />
 
       <Card className="mb-5 p-5">
-        <h3 className="font-semibold text-slate-900">Apply a block / unblock</h3>
+        <h3 className="font-semibold text-ink-900">Apply a block / unblock</h3>
         <form onSubmit={block} className="mt-3 grid gap-3 md:grid-cols-3">
           {err && <div className="md:col-span-3"><ErrorNote>{err}</ErrorNote></div>}
           <Field label="Entity type">
@@ -81,16 +81,16 @@ export function AdminAccess() {
 
       <div className="grid gap-5 lg:grid-cols-2">
         <Card className="p-5">
-          <h3 className="font-semibold text-slate-900">Block history</h3>
+          <h3 className="font-semibold text-ink-900">Block history</h3>
           <div className="mt-3">
             <DataState loading={blocks.isLoading} error={blocks.error} isEmpty={!blocks.isLoading && (blocks.data?.data ?? []).length === 0} emptyText="No blocks recorded">
               <Table head={['Entity', 'Action', 'Reason', 'At']}>
                 {(blocks.data?.data ?? []).map((b: any) => (
                   <tr key={b.id}>
-                    <td className="px-4 py-3 text-slate-600">{b.entityType}{b.entityId ? <span className="block text-xs text-slate-400">{b.entityId.slice(0, 8)}…</span> : null}</td>
+                    <td className="px-4 py-3 text-ink-600">{b.entityType}{b.entityId ? <span className="block text-xs text-ink-400">{b.entityId.slice(0, 8)}…</span> : null}</td>
                     <td className="px-4 py-3"><Badge status={b.action === 'BLOCK' ? 'BLOCKED' : 'ACTIVE'}>{b.action}</Badge></td>
-                    <td className="px-4 py-3 text-sm text-slate-500">{b.reason}</td>
-                    <td className="px-4 py-3 text-slate-500">{fmtDateTime(b.at)}</td>
+                    <td className="px-4 py-3 text-sm text-ink-500">{b.reason}</td>
+                    <td className="px-4 py-3 text-ink-500">{fmtDateTime(b.at)}</td>
                   </tr>
                 ))}
               </Table>
@@ -99,7 +99,7 @@ export function AdminAccess() {
         </Card>
 
         <Card className="p-5">
-          <h3 className="font-semibold text-slate-900">Blocklist (public forms)</h3>
+          <h3 className="font-semibold text-ink-900">Blocklist (public forms)</h3>
           <form onSubmit={addBlocklist} className="mt-3 grid grid-cols-[110px_1fr_auto] gap-2">
             <Select value={blForm.type} onChange={(e) => setBlForm((f) => ({ ...f, type: e.target.value }))}>
               <option value="EMAIL">Email</option>
@@ -115,8 +115,8 @@ export function AdminAccess() {
                 {(blocklist.data?.data ?? []).map((b: any) => (
                   <tr key={b.id}>
                     <td className="px-4 py-3"><Badge>{b.type}</Badge></td>
-                    <td className="px-4 py-3 text-slate-600">{b.value}</td>
-                    <td className="px-4 py-3 text-sm text-slate-500">{b.reason ?? '—'}</td>
+                    <td className="px-4 py-3 text-ink-600">{b.value}</td>
+                    <td className="px-4 py-3 text-sm text-ink-500">{b.reason ?? '—'}</td>
                     <td className="px-4 py-3"><Button variant="ghost" onClick={() => removeBlocklist(b.id)}><Trash2 className="h-4 w-4" /></Button></td>
                   </tr>
                 ))}
@@ -136,6 +136,7 @@ export function AdminAdmins() {
   const [form, setForm] = useState({ name: '', email: '', password: '', role: 'ADMIN', permissions: '' });
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [permissionsTarget, setPermissionsTarget] = useState<any>(null);
   const isSuper = user?.role === 'SUPER_ADMIN';
 
   async function create(e: FormEvent) {
@@ -156,9 +157,7 @@ export function AdminAdmins() {
     }
   }
 
-  async function editPermissions(row: any) {
-    const value = window.prompt('Comma-separated permissions', (row.permissions ?? []).join(', '));
-    if (value === null) return;
+  async function editPermissions(row: any, value: string) {
     await api.put(`/admin/admins/${row.id}/permissions`, { permissions: value.split(',').map((s) => s.trim()).filter(Boolean) });
     qc.invalidateQueries({ queryKey: ['admin-admins'] });
   }
@@ -168,7 +167,7 @@ export function AdminAdmins() {
       <PageHeader title="Admin users" subtitle="Platform administrators and granular permissions." />
       {isSuper && (
         <Card className="mb-5 p-5">
-          <h3 className="font-semibold text-slate-900">Create admin</h3>
+          <h3 className="font-semibold text-ink-900">Create admin</h3>
           <form onSubmit={create} className="mt-3 grid gap-3 md:grid-cols-3">
             {err && <div className="md:col-span-3"><ErrorNote>{err}</ErrorNote></div>}
             <Field label="Name"><Input required value={form.name} onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))} /></Field>
@@ -188,17 +187,29 @@ export function AdminAdmins() {
       <DataState loading={isLoading} error={error} isEmpty={!isLoading && (data?.data ?? []).length === 0} emptyText="No admins">
         <Table head={['Name', 'Email', 'Role', 'Permissions', 'Last login', '']}>
           {(data?.data ?? []).map((a: any) => (
-            <tr key={a.id} className="hover:bg-slate-50">
-              <td className="px-4 py-3 font-medium text-slate-700">{a.name}</td>
-              <td className="px-4 py-3 text-slate-600">{a.email}</td>
+            <tr key={a.id} className="hover:bg-ink-50">
+              <td className="px-4 py-3 font-medium text-ink-700">{a.name}</td>
+              <td className="px-4 py-3 text-ink-600">{a.email}</td>
               <td className="px-4 py-3"><Badge status={a.role === 'SUPER_ADMIN' ? 'ACTIVE' : 'PENDING'}>{a.role}</Badge></td>
-              <td className="px-4 py-3 text-xs text-slate-500">{(a.permissions ?? []).join(', ') || '—'}</td>
-              <td className="px-4 py-3 text-slate-500">{fmtDate(a.lastLoginAt)}</td>
-              <td className="px-4 py-3">{isSuper && <Button variant="secondary" onClick={() => editPermissions(a)}>Edit permissions</Button>}</td>
+              <td className="px-4 py-3 text-xs text-ink-500">{(a.permissions ?? []).join(', ') || '—'}</td>
+              <td className="px-4 py-3 text-ink-500">{fmtDate(a.lastLoginAt)}</td>
+              <td className="px-4 py-3">{isSuper && <Button variant="secondary" onClick={() => setPermissionsTarget(a)}>Edit permissions</Button>}</td>
             </tr>
           ))}
         </Table>
       </DataState>
+
+      <PromptModal
+        open={Boolean(permissionsTarget)}
+        onClose={() => setPermissionsTarget(null)}
+        title="Edit permissions"
+        label="Permissions (comma separated)"
+        defaultValue={(permissionsTarget?.permissions ?? []).join(', ')}
+        placeholder="manage_schools, manage_vendors"
+        confirmLabel="Save permissions"
+        required={false}
+        onConfirm={(value) => editPermissions(permissionsTarget, value)}
+      />
     </div>
   );
 }
@@ -236,8 +247,8 @@ export function AdminCms() {
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {(data?.data ?? []).map((p: any) => (
             <Card key={p.id} className="p-5">
-              <p className="text-xs uppercase tracking-wide text-slate-400">{p.slug}</p>
-              <h3 className="mt-1 font-semibold text-slate-900">{p.title}</h3>
+              <p className="text-xs uppercase tracking-wide text-ink-400">{p.slug}</p>
+              <h3 className="mt-1 font-semibold text-ink-900">{p.title}</h3>
               <Badge status={p.status} className="mt-2" />
               <div className="mt-3"><Button variant="secondary" onClick={() => openEdit(p)}>Edit content</Button></div>
             </Card>
@@ -270,12 +281,12 @@ export function AdminAudit() {
       <DataState loading={isLoading} error={error} isEmpty={!isLoading && (data?.data ?? []).length === 0} emptyText="No audit entries">
         <Table head={['Action', 'Entity', 'Actor role', 'IP', 'At']}>
           {(data?.data ?? []).map((l: any) => (
-            <tr key={l.id} className="hover:bg-slate-50">
-              <td className="px-4 py-3 font-medium text-slate-700">{l.action}</td>
-              <td className="px-4 py-3 text-slate-600">{l.entity}{l.entityId ? <span className="block text-xs text-slate-400">{l.entityId.slice(0, 8)}…</span> : null}</td>
+            <tr key={l.id} className="hover:bg-ink-50">
+              <td className="px-4 py-3 font-medium text-ink-700">{l.action}</td>
+              <td className="px-4 py-3 text-ink-600">{l.entity}{l.entityId ? <span className="block text-xs text-ink-400">{l.entityId.slice(0, 8)}…</span> : null}</td>
               <td className="px-4 py-3"><Badge>{l.role ?? 'system'}</Badge></td>
-              <td className="px-4 py-3 font-mono text-xs text-slate-500">{l.ip ?? '—'}</td>
-              <td className="px-4 py-3 text-slate-500">{fmtDateTime(l.at)}</td>
+              <td className="px-4 py-3 font-mono text-xs text-ink-500">{l.ip ?? '—'}</td>
+              <td className="px-4 py-3 text-ink-500">{fmtDateTime(l.at)}</td>
             </tr>
           ))}
         </Table>
@@ -291,6 +302,7 @@ export function AdminUsers() {
   const [role, setRole] = useState('');
   const [page, setPage] = useState(1);
   const [link, setLink] = useState<string | null>(null);
+  const [logoutTarget, setLogoutTarget] = useState<any>(null);
   const { data, isLoading, error } = useQuery({
     queryKey: ['admin-users', q, role, page],
     queryFn: () => api.get<any[]>(`/admin/users${buildQuery({ q, role, page, limit: 15 })}`),
@@ -298,7 +310,6 @@ export function AdminUsers() {
   const meta = (data?.meta ?? { page: 1, limit: 15, total: 0 }) as Meta;
 
   async function forceLogout(id: string) {
-    if (!window.confirm('Force this user to sign out everywhere?')) return;
     await api.post(`/admin/users/${id}/force-logout`, { global: false });
     qc.invalidateQueries({ queryKey: ['admin-users'] });
   }
@@ -312,7 +323,7 @@ export function AdminUsers() {
     <div>
       <PageHeader title="Users" subtitle="All platform users. Force logout or issue a reset link." />
       {link && (
-        <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-lg bg-amber-50 px-4 py-2 text-sm text-amber-800">
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-lg bg-marigold-50 px-4 py-2 text-sm text-marigold-800">
           <span>Dev action link ready.</span>
           <a href={link} className="font-medium underline">{link}</a>
           <button onClick={() => setLink(null)} className="text-xs">Dismiss</button>
@@ -330,15 +341,15 @@ export function AdminUsers() {
       <DataState loading={isLoading} error={error} isEmpty={!isLoading && (data?.data ?? []).length === 0} emptyText="No users found">
         <Table head={['User', 'Role', 'Tenant', 'Status', 'Last login', 'Actions']}>
           {(data?.data ?? []).map((u: any) => (
-            <tr key={u.id} className="hover:bg-slate-50">
-              <td className="px-4 py-3"><p className="font-medium text-slate-700">{u.name}</p><p className="text-xs text-slate-400">{u.email}</p></td>
+            <tr key={u.id} className="hover:bg-ink-50">
+              <td className="px-4 py-3"><p className="font-medium text-ink-700">{u.name}</p><p className="text-xs text-ink-400">{u.email}</p></td>
               <td className="px-4 py-3"><Badge>{u.role}</Badge></td>
-              <td className="px-4 py-3 font-mono text-xs text-slate-500">{u.schoolId ? 'school' : u.vendorId ? 'vendor' : '—'}</td>
+              <td className="px-4 py-3 font-mono text-xs text-ink-500">{u.schoolId ? 'school' : u.vendorId ? 'vendor' : '—'}</td>
               <td className="px-4 py-3"><Badge status={u.isActive ? 'ACTIVE' : 'INACTIVE'} /></td>
-              <td className="px-4 py-3 text-slate-500">{fmtDate(u.lastLoginAt)}</td>
+              <td className="px-4 py-3 text-ink-500">{fmtDate(u.lastLoginAt)}</td>
               <td className="px-4 py-3">
                 <div className="flex flex-wrap gap-1.5">
-                  <Button variant="secondary" onClick={() => forceLogout(u.id)}>Force logout</Button>
+                  <Button variant="secondary" onClick={() => setLogoutTarget(u)}>Force logout</Button>
                   <Button variant="ghost" onClick={() => resetCredentials(u.id, 'reset_password')}>Reset link</Button>
                   {!u.isActive && <Button variant="ghost" onClick={() => resetCredentials(u.id, 'resend_invite')}>Resend invite</Button>}
                 </div>
@@ -348,6 +359,17 @@ export function AdminUsers() {
         </Table>
         <Pagination page={page} total={meta.total} limit={meta.limit} onChange={setPage} />
       </DataState>
+
+      <ConfirmModal
+        open={Boolean(logoutTarget)}
+        onClose={() => setLogoutTarget(null)}
+        title="Force sign-out"
+        confirmLabel="Sign out user"
+        danger
+        onConfirm={() => forceLogout(logoutTarget.id)}
+      >
+        <p>Sign <span className="font-semibold text-ink-800">{logoutTarget?.name}</span> out of every device? They will need to sign in again.</p>
+      </ConfirmModal>
     </div>
   );
 }
@@ -400,8 +422,8 @@ export function AdminSystem() {
       <PageHeader title="System settings" subtitle="Maintenance mode, vacancy moderation and feature flags." />
       <div className="grid gap-5 lg:grid-cols-2">
         <Card className="p-5">
-          <h3 className="font-semibold text-slate-900">Maintenance mode</h3>
-          <p className="mt-1 text-sm text-slate-500">Currently <span className="font-medium">{maintenance.enabled ? 'enabled' : 'disabled'}</span>.</p>
+          <h3 className="font-semibold text-ink-900">Maintenance mode</h3>
+          <p className="mt-1 text-sm text-ink-500">Currently <span className="font-medium">{maintenance.enabled ? 'enabled' : 'disabled'}</span>.</p>
           <div className="mt-3"><Field label="Message shown to users"><Input value={message} onChange={(e) => setMessage(e.target.value)} placeholder={maintenance.message ?? 'Scheduled maintenance'} /></Field></div>
           <div className="mt-3 flex gap-2">
             <Button onClick={() => saveMaintenance(true)} loading={busy === 'maintenance'}>Enable</Button>
@@ -409,9 +431,9 @@ export function AdminSystem() {
           </div>
         </Card>
         <Card className="p-5">
-          <h3 className="font-semibold text-slate-900">Vacancy moderation</h3>
-          <p className="mt-1 text-sm text-slate-500">When enabled, school vacancies need admin approval before going live.</p>
-          <p className="mt-1 text-sm text-slate-500">Currently <span className="font-medium">{moderation.enabled ? 'enabled' : 'disabled'}</span>.</p>
+          <h3 className="font-semibold text-ink-900">Vacancy moderation</h3>
+          <p className="mt-1 text-sm text-ink-500">When enabled, school vacancies need admin approval before going live.</p>
+          <p className="mt-1 text-sm text-ink-500">Currently <span className="font-medium">{moderation.enabled ? 'enabled' : 'disabled'}</span>.</p>
           <div className="mt-3 flex gap-2">
             <Button onClick={() => saveModeration(true)} loading={busy === 'moderation'}>Enable</Button>
             <Button variant="secondary" onClick={() => saveModeration(false)}>Disable</Button>
@@ -420,7 +442,7 @@ export function AdminSystem() {
       </div>
 
       <Card className="mt-5 p-5">
-        <h3 className="font-semibold text-slate-900">Feature flags</h3>
+        <h3 className="font-semibold text-ink-900">Feature flags</h3>
         <form onSubmit={addFlag} className="mt-3 flex flex-wrap items-end gap-2">
           <Field label="Key"><Input required value={flag.key} onChange={(e) => setFlag((f) => ({ ...f, key: e.target.value }))} placeholder="new_vendor_onboarding" /></Field>
           <Field label="Scope">
@@ -430,7 +452,7 @@ export function AdminSystem() {
               <option value="VENDOR">Vendor</option>
             </Select>
           </Field>
-          <label className="flex items-center gap-2 pb-2 text-sm text-slate-600"><input type="checkbox" checked={flag.enabled} onChange={(e) => setFlag((f) => ({ ...f, enabled: e.target.checked }))} /> Enabled</label>
+          <label className="flex items-center gap-2 pb-2 text-sm text-ink-600"><input type="checkbox" checked={flag.enabled} onChange={(e) => setFlag((f) => ({ ...f, enabled: e.target.checked }))} /> Enabled</label>
           <Button type="submit"><Plus className="h-4 w-4" /> Add / update</Button>
         </form>
         <div className="mt-3">
@@ -438,8 +460,8 @@ export function AdminSystem() {
             <Table head={['Key', 'Scope', 'Enabled', '']}>
               {(flags.data?.data ?? []).map((f: any) => (
                 <tr key={f.id}>
-                  <td className="px-4 py-3 font-medium text-slate-700">{f.key}</td>
-                  <td className="px-4 py-3 text-slate-600">{f.scope}{f.scopeId ? ` · ${f.scopeId.slice(0, 8)}…` : ''}</td>
+                  <td className="px-4 py-3 font-medium text-ink-700">{f.key}</td>
+                  <td className="px-4 py-3 text-ink-600">{f.scope}{f.scopeId ? ` · ${f.scopeId.slice(0, 8)}…` : ''}</td>
                   <td className="px-4 py-3"><Badge status={f.enabled ? 'ACTIVE' : 'INACTIVE'} /></td>
                   <td className="px-4 py-3"><Button variant="ghost" onClick={() => toggleFlag(f)}>Toggle</Button></td>
                 </tr>
@@ -462,42 +484,42 @@ export function AdminReports() {
       <DataState loading={isLoading} error={error}>
         <div className="grid gap-5 lg:grid-cols-2">
           <Card className="p-5">
-            <h3 className="font-semibold text-slate-900">Orders by status</h3>
+            <h3 className="font-semibold text-ink-900">Orders by status</h3>
             <div className="mt-3">
               <Table head={['Status', 'Orders', 'Value']}>
                 {(r?.byStatus ?? []).map((s: any) => (
                   <tr key={s.status}>
                     <td className="px-4 py-3"><Badge status={s.status} /></td>
-                    <td className="px-4 py-3 text-slate-600">{s._count?._all ?? 0}</td>
-                    <td className="px-4 py-3 text-slate-600">{inr(s._sum?.totalPaise ?? 0)}</td>
+                    <td className="px-4 py-3 text-ink-600">{s._count?._all ?? 0}</td>
+                    <td className="px-4 py-3 text-ink-600">{inr(s._sum?.totalPaise ?? 0)}</td>
                   </tr>
                 ))}
               </Table>
             </div>
           </Card>
           <Card className="p-5">
-            <h3 className="font-semibold text-slate-900">Top schools</h3>
+            <h3 className="font-semibold text-ink-900">Top schools</h3>
             <div className="mt-3">
               <Table head={['School', 'Orders', 'Value']}>
                 {(r?.bySchool ?? []).map((s: any) => (
                   <tr key={s.school_id}>
-                    <td className="px-4 py-3 text-slate-600">{s.name}</td>
-                    <td className="px-4 py-3 text-slate-600">{Number(s.orders)}</td>
-                    <td className="px-4 py-3 text-slate-600">{inr(s.total)}</td>
+                    <td className="px-4 py-3 text-ink-600">{s.name}</td>
+                    <td className="px-4 py-3 text-ink-600">{Number(s.orders)}</td>
+                    <td className="px-4 py-3 text-ink-600">{inr(s.total)}</td>
                   </tr>
                 ))}
               </Table>
             </div>
           </Card>
           <Card className="p-5 lg:col-span-2">
-            <h3 className="font-semibold text-slate-900">Top vendors</h3>
+            <h3 className="font-semibold text-ink-900">Top vendors</h3>
             <div className="mt-3">
               <Table head={['Vendor', 'Orders', 'Value']}>
                 {(r?.byVendor ?? []).map((v: any) => (
                   <tr key={v.vendor_id}>
-                    <td className="px-4 py-3 text-slate-600">{v.business_name}</td>
-                    <td className="px-4 py-3 text-slate-600">{Number(v.orders)}</td>
-                    <td className="px-4 py-3 text-slate-600">{inr(v.total)}</td>
+                    <td className="px-4 py-3 text-ink-600">{v.business_name}</td>
+                    <td className="px-4 py-3 text-ink-600">{Number(v.orders)}</td>
+                    <td className="px-4 py-3 text-ink-600">{inr(v.total)}</td>
                   </tr>
                 ))}
               </Table>

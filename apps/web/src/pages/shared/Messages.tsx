@@ -49,6 +49,7 @@ export default function MessagesPage() {
     const body = draft;
     setDraft('');
     try {
+      setErr(null);
       await api.post(`/messages/threads/${active}`, { body });
       qc.invalidateQueries({ queryKey: ['thread', active] });
       qc.invalidateQueries({ queryKey: ['threads'] });
@@ -82,14 +83,15 @@ export default function MessagesPage() {
   return (
     <div>
       <PageHeader title="Messages" subtitle="Chat with linked schools and vendors." actions={<Button onClick={() => setOpen(true)}><MessageSquarePlus className="h-4 w-4" /> New message</Button>} />
+      {err && !open && <div className="mb-4"><ErrorNote>{err}</ErrorNote></div>}
       <div className="grid gap-4 lg:grid-cols-[300px_1fr]">
         <Card className="p-2">
           <DataState loading={threads.isLoading} error={threads.error} isEmpty={!threads.isLoading && list.length === 0} emptyText="No conversations yet">
             <div className="max-h-[70vh] space-y-1 overflow-y-auto">
               {list.map((t: any) => (
-                <button key={t.threadId} onClick={() => setActive(t.threadId)} className={`w-full rounded-lg px-3 py-2 text-left ${active === t.threadId ? 'bg-brand-50' : 'hover:bg-slate-50'}`}>
-                  <p className="truncate text-sm font-medium text-slate-800">{isSchool ? t.vendorName : t.schoolName}</p>
-                  <p className="truncate text-xs text-slate-400">{t.lastMessage?.body ?? ''}</p>
+                <button key={t.threadId} onClick={() => setActive(t.threadId)} className={`w-full rounded-lg px-3 py-2 text-left ${active === t.threadId ? 'bg-brand-50' : 'hover:bg-ink-50'}`}>
+                  <p className="truncate text-sm font-medium text-ink-800">{isSchool ? t.vendorName : t.schoolName}</p>
+                  <p className="truncate text-xs text-ink-400">{t.lastMessage?.body ?? ''}</p>
                 </button>
               ))}
             </div>
@@ -98,31 +100,35 @@ export default function MessagesPage() {
 
         <Card className="flex min-h-[420px] flex-col p-0">
           {!active ? (
-            <div className="flex flex-1 items-center justify-center text-sm text-slate-400">Select a conversation</div>
+            <div className="flex flex-1 items-center justify-center text-sm text-ink-400">Select a conversation</div>
           ) : (
             <>
-              <div className="flex items-center justify-between border-b border-slate-100 px-4 py-3">
-                <p className="font-medium text-slate-800">{isSchool ? detail.data?.data?.thread?.vendor?.businessName : detail.data?.data?.thread?.school?.name}</p>
+              <div className="flex items-center justify-between border-b border-ink-100 px-4 py-3">
+                <p className="font-medium text-ink-800">{isSchool ? detail.data?.data?.thread?.vendor?.businessName : detail.data?.data?.thread?.school?.name}</p>
                 <Badge>Thread</Badge>
               </div>
               <div className="flex-1 space-y-3 overflow-y-auto px-4 py-4" style={{ maxHeight: '52vh' }}>
-                {detail.isLoading && <p className="text-sm text-slate-400">Loading…</p>}
+                {detail.isLoading && <p className="text-sm text-ink-400">Loading…</p>}
+                {detail.error && <ErrorNote>{detail.error instanceof Error ? detail.error.message : 'Could not load this conversation'}</ErrorNote>}
+                {!detail.isLoading && !detail.error && (detail.data?.data?.messages ?? []).length === 0 && (
+                  <p className="py-10 text-center text-sm text-ink-400">No messages yet. Start the conversation.</p>
+                )}
                 {(detail.data?.data?.messages ?? []).map((m: any) => {
                   const mine = m.senderId === user?.id;
                   return (
                     <div key={m.id} className={`flex ${mine ? 'justify-end' : 'justify-start'}`}>
-                      <div className={`max-w-[75%] rounded-2xl px-3 py-2 text-sm ${mine ? 'bg-brand-600 text-white' : 'bg-slate-100 text-slate-700'}`}>
+                      <div className={`max-w-[75%] rounded-2xl px-3 py-2 text-sm ${mine ? 'bg-brand-600 text-white' : 'bg-ink-100 text-ink-700'}`}>
                         <p className="whitespace-pre-line">{m.body}</p>
-                        <p className={`mt-1 text-[10px] ${mine ? 'text-brand-100' : 'text-slate-400'}`}>{humanize(m.sender?.role ?? '')} · {fmtDateTime(m.createdAt)}</p>
+                        <p className={`mt-1 text-[10px] ${mine ? 'text-brand-100' : 'text-ink-400'}`}>{humanize(m.sender?.role ?? '')} · {fmtDateTime(m.createdAt)}</p>
                       </div>
                     </div>
                   );
                 })}
                 <div ref={bottomRef} />
               </div>
-              <form onSubmit={send} className="flex items-end gap-2 border-t border-slate-100 p-3">
+              <form onSubmit={send} className="flex items-end gap-2 border-t border-ink-100 p-3">
                 <Textarea rows={2} value={draft} onChange={(e) => setDraft(e.target.value)} placeholder="Write a message…" className="flex-1" />
-                <Button type="submit" disabled={!draft.trim()}><Send className="h-4 w-4" /></Button>
+                <Button type="submit" disabled={!draft.trim()} aria-label="Send message"><Send className="h-4 w-4" /></Button>
               </form>
             </>
           )}

@@ -1,9 +1,9 @@
-import { FormEvent, useState } from 'react';
+﻿import { FormEvent, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { AlertTriangle, Plus, Receipt, Wallet } from 'lucide-react';
 import { api, buildQuery } from '../../lib/api';
 import { fmtDate, inr } from '../../lib/format';
-import { Badge, Button, Card, DataState, ErrorNote, Field, Input, Modal, PageHeader, Pagination, Select, StatCard, Table, Textarea } from '../../components/ui';
+import { Badge, Button, Card, DataState, ErrorNote, Field, Input, Modal, PageHeader, Pagination, PrintButton, Select, StatCard, Table, Textarea } from '../../components/ui';
 import type { Meta } from '../../lib/types';
 
 export function AdminPlacements() {
@@ -47,7 +47,7 @@ export function AdminPlacements() {
       <PageHeader
         title="Placement centre"
         subtitle="Placement fees, school wallets, hiring risk and candidate confirmations."
-        actions={<Button onClick={() => setRuleOpen(true)}><Plus className="h-4 w-4" /> Fee rule</Button>}
+        actions={<><PrintButton /><Button onClick={() => setRuleOpen(true)}><Plus className="h-4 w-4" /> Fee rule</Button></>}
       />
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <StatCard label="Total placements" value={summary.data?.data?.total ?? 0} icon={<Receipt className="h-5 w-5" />} />
@@ -57,20 +57,20 @@ export function AdminPlacements() {
       </div>
       <Card className="mt-5 p-5">
         <div className="flex items-center justify-between">
-          <h3 className="font-semibold text-slate-900">Active fee rules</h3>
+          <h3 className="font-semibold text-ink-900">Active fee rules</h3>
         </div>
         <div className="mt-3">
           <DataState loading={rules.isLoading} error={rules.error} isEmpty={(rules.data?.data ?? []).length === 0} emptyText="No fee rules configured">
             <Table head={['Scope', 'Type', 'Fee', 'Rate', 'GST', 'Status', 'Effective']}>
               {(rules.data?.data ?? []).map((r: any) => (
                 <tr key={r.id}>
-                  <td className="px-4 py-3 text-slate-600">{r.scope}{r.category ? ` · ${r.category}` : ''}</td>
-                  <td className="px-4 py-3 text-slate-600">{r.type}</td>
-                  <td className="px-4 py-3 text-slate-600">{r.flatPaise != null ? inr(r.flatPaise) : '—'}</td>
-                  <td className="px-4 py-3 text-slate-600">{r.rateBps ? `${r.rateBps / 100}% CTC` : '—'}</td>
-                  <td className="px-4 py-3 text-slate-600">{r.gstOnFee ? 'Yes' : 'No'}</td>
+                  <td className="px-4 py-3 text-ink-600">{r.scope}{r.category ? ` · ${r.category}` : ''}</td>
+                  <td className="px-4 py-3 text-ink-600">{r.type}</td>
+                  <td className="px-4 py-3 text-ink-600">{r.flatPaise != null ? inr(r.flatPaise) : '—'}</td>
+                  <td className="px-4 py-3 text-ink-600">{r.rateBps ? `${r.rateBps / 100}% CTC` : '—'}</td>
+                  <td className="px-4 py-3 text-ink-600">{r.gstOnFee ? 'Yes' : 'No'}</td>
                   <td className="px-4 py-3"><Badge status={r.status} /></td>
-                  <td className="px-4 py-3 text-slate-500">{fmtDate(r.effectiveFrom)}</td>
+                  <td className="px-4 py-3 text-ink-500">{fmtDate(r.effectiveFrom)}</td>
                 </tr>
               ))}
             </Table>
@@ -81,12 +81,12 @@ export function AdminPlacements() {
         <DataState loading={placements.isLoading} error={placements.error} isEmpty={!placements.isLoading && (placements.data?.data ?? []).length === 0} emptyText="No placements recorded">
           <Table head={['School', 'Candidate', 'Role', 'CTC', 'Fee + GST', 'Status', 'Invoice', 'Offer']}>
             {(placements.data?.data ?? []).map((p: any) => (
-              <tr key={p.id} className="hover:bg-slate-50">
-                <td className="px-4 py-3 text-slate-600">{p.school?.name ?? '—'}</td>
-                <td className="px-4 py-3 font-medium text-slate-700">{p.candidateName}<br /><span className="text-xs text-slate-400">{p.candidateEmail}</span></td>
-                <td className="px-4 py-3 text-slate-600">{p.vacancy?.title ?? '—'}</td>
-                <td className="px-4 py-3 text-slate-600">{p.annualCtcPaise ? inr(p.annualCtcPaise) : '—'}</td>
-                <td className="px-4 py-3 text-slate-600">{inr(p.totalPaise)}</td>
+              <tr key={p.id} className="hover:bg-ink-50">
+                <td className="px-4 py-3 text-ink-600">{p.school?.name ?? '—'}</td>
+                <td className="px-4 py-3 font-medium text-ink-700">{p.candidateName}<br /><span className="text-xs text-ink-400">{p.candidateEmail}</span></td>
+                <td className="px-4 py-3 text-ink-600">{p.vacancy?.title ?? '—'}</td>
+                <td className="px-4 py-3 text-ink-600">{p.annualCtcPaise ? inr(p.annualCtcPaise) : '—'}</td>
+                <td className="px-4 py-3 text-ink-600">{inr(p.totalPaise)}</td>
                 <td className="px-4 py-3"><Badge status={p.status} /></td>
                 <td className="px-4 py-3">{p.invoice ? <Badge status={p.invoice.status} /> : '—'}</td>
                 <td className="px-4 py-3">{p.offerLetterUrl ? <a href={p.offerLetterUrl} target="_blank" rel="noreferrer" className="text-sm font-medium text-brand-700 hover:underline">Open</a> : '—'}</td>
@@ -118,7 +118,7 @@ export function AdminPlacements() {
           ) : (
             <Field label="Rate (% of annual CTC)"><Input type="number" min={0} step="0.01" required value={rule.rate} onChange={(e) => setRule((r) => ({ ...r, rate: e.target.value }))} /></Field>
           )}
-          <label className="flex items-center gap-2 text-sm text-slate-600"><input type="checkbox" checked={rule.gst} onChange={(e) => setRule((r) => ({ ...r, gst: e.target.checked }))} /> Apply GST on placement fee</label>
+          <label className="flex items-center gap-2 text-sm text-ink-600"><input type="checkbox" checked={rule.gst} onChange={(e) => setRule((r) => ({ ...r, gst: e.target.checked }))} /> Apply GST on placement fee</label>
         </form>
       </Modal>
     </div>
@@ -159,14 +159,14 @@ export function AdminRiskFlags() {
       <DataState loading={flags.isLoading} error={flags.error} isEmpty={!flags.isLoading && (flags.data?.data ?? []).length === 0} emptyText="No risk flags">
         <Table head={['Created', 'Type', 'Severity', 'School', 'Details', 'Status', '']}>
           {(flags.data?.data ?? []).map((f: any) => (
-            <tr key={f.id} className="hover:bg-slate-50">
-              <td className="px-4 py-3 text-slate-500">{fmtDate(f.createdAt)}</td>
-              <td className="px-4 py-3 font-medium text-slate-700">{f.type?.replace(/_/g, ' ')}</td>
+            <tr key={f.id} className="hover:bg-ink-50">
+              <td className="px-4 py-3 text-ink-500">{fmtDate(f.createdAt)}</td>
+              <td className="px-4 py-3 font-medium text-ink-700">{f.type?.replace(/_/g, ' ')}</td>
               <td className="px-4 py-3"><Badge status={f.severity}>{f.severity}</Badge></td>
-              <td className="px-4 py-3 text-slate-600">{f.school?.name ?? '—'}</td>
-              <td className="max-w-md px-4 py-3 text-slate-600">
+              <td className="px-4 py-3 text-ink-600">{f.school?.name ?? '—'}</td>
+              <td className="max-w-md px-4 py-3 text-ink-600">
                 <p>{f.title}</p>
-                {f.details && <p className="mt-1 break-words text-xs text-slate-400">{JSON.stringify(f.details)}</p>}
+                {f.details && <p className="mt-1 break-words text-xs text-ink-400">{JSON.stringify(f.details)}</p>}
               </td>
               <td className="px-4 py-3"><Badge status={f.status} /></td>
               <td className="px-4 py-3">
@@ -178,16 +178,16 @@ export function AdminRiskFlags() {
         <Pagination page={page} total={meta.total} limit={meta.limit} onChange={setPage} />
       </DataState>
       <Card className="mt-5 p-5">
-        <h3 className="font-semibold text-slate-900">Recent contact scan logs</h3>
+        <h3 className="font-semibold text-ink-900">Recent contact scan logs</h3>
         <div className="mt-3">
-          <DataState isEmpty={(logs.data?.data ?? []).length === 0} emptyText="No contact attempts logged">
-            <Table head={['Date', 'Matched', 'Action', 'Sender']}>
+          <DataState loading={logs.isLoading} error={logs.error} isEmpty={(logs.data?.data ?? []).length === 0} emptyText="No contact attempts logged">
+            <Table head={['Date', 'Matched', 'Action', 'Sender']} toolbar={false}>
               {(logs.data?.data ?? []).map((l: any) => (
                 <tr key={l.id}>
-                  <td className="px-4 py-3 text-slate-500">{fmtDate(l.createdAt)}</td>
-                  <td className="px-4 py-3 text-slate-600">{l.matched}</td>
-                  <td className="px-4 py-3 text-slate-600">{l.action}</td>
-                  <td className="px-4 py-3 text-slate-500">{l.userId ?? '—'}</td>
+                  <td className="px-4 py-3 text-ink-500">{fmtDate(l.createdAt)}</td>
+                  <td className="px-4 py-3 text-ink-600">{l.matched}</td>
+                  <td className="px-4 py-3 text-ink-600">{l.action}</td>
+                  <td className="px-4 py-3 text-ink-500">{l.userId ?? '—'}</td>
                 </tr>
               ))}
             </Table>
@@ -250,11 +250,11 @@ export function AdminSchoolWallets() {
       <DataState loading={wallets.isLoading} error={wallets.error} isEmpty={!wallets.isLoading && (wallets.data?.data ?? []).length === 0} emptyText="No school wallets">
         <Table head={['School', 'Balance', 'Adjustment', 'Updated']}>
           {(wallets.data?.data ?? []).map((w: any) => (
-            <tr key={w.id} className="hover:bg-slate-50">
-              <td className="px-4 py-3 font-medium text-slate-700">{w.school?.name ?? w.schoolId}</td>
-              <td className="px-4 py-3 text-slate-700">{inr(w.balancePaise)}</td>
+            <tr key={w.id} className="hover:bg-ink-50">
+              <td className="px-4 py-3 font-medium text-ink-700">{w.school?.name ?? w.schoolId}</td>
+              <td className="px-4 py-3 text-ink-700">{inr(w.balancePaise)}</td>
               <td className="px-4 py-3"><Button variant="secondary" onClick={() => setSelected(w)}>Adjust</Button></td>
-              <td className="px-4 py-3 text-slate-500">{fmtDate(w.updatedAt)}</td>
+              <td className="px-4 py-3 text-ink-500">{fmtDate(w.updatedAt)}</td>
             </tr>
           ))}
         </Table>
@@ -273,3 +273,4 @@ export function AdminSchoolWallets() {
     </div>
   );
 }
+

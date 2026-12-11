@@ -18,11 +18,11 @@ export function VendorSchools() {
       <DataState loading={isLoading} error={error} isEmpty={!isLoading && (data?.data ?? []).length === 0} emptyText="No school requests yet">
         <Table head={['School', 'City', 'Status', 'Requested', '']}>
           {(data?.data ?? []).map((l: any) => (
-            <tr key={l.id} className="hover:bg-slate-50">
-              <td className="px-4 py-3 font-medium text-slate-700">{l.school?.name}</td>
-              <td className="px-4 py-3 text-slate-600">{l.school?.city ?? '—'}</td>
+            <tr key={l.id} className="hover:bg-ink-50">
+              <td className="px-4 py-3 font-medium text-ink-700">{l.school?.name}</td>
+              <td className="px-4 py-3 text-ink-600">{l.school?.city ?? '—'}</td>
               <td className="px-4 py-3"><Badge status={l.status} /></td>
-              <td className="px-4 py-3 text-slate-500">{fmtDate(l.createdAt)}</td>
+              <td className="px-4 py-3 text-ink-500">{fmtDate(l.createdAt)}</td>
               <td className="px-4 py-3">
                 <div className="flex flex-wrap gap-2">
                   {l.status === 'PENDING' && <Button onClick={() => respond(l.id, 'ACTIVE')}>Accept</Button>}
@@ -34,7 +34,7 @@ export function VendorSchools() {
           ))}
         </Table>
       </DataState>
-      <Card className="mt-5 p-4 text-sm text-slate-500">
+      <Card className="mt-5 p-4 text-sm text-ink-500">
         When you accept a link, the school can send you requirements and you can submit quotations.
       </Card>
     </div>

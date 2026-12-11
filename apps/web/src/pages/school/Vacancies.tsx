@@ -7,6 +7,7 @@ import { fmtDate, fmtDateTime, inr } from '../../lib/format';
 import {
   Badge, Button, Card, DataState, ErrorNote, Field, Input, Modal, PageHeader, Pagination, Select, Table, Textarea,
 } from '../../components/ui';
+import { BulkImport } from '../../components/BulkImport';
 import type { Meta } from '../../lib/types';
 
 export function SchoolVacancies() {
@@ -69,15 +70,62 @@ export function SchoolVacancies() {
 
   return (
     <div>
-      <PageHeader title="Vacancies" subtitle="Post teaching and staff roles. Publish to the public jobs page." actions={<Button onClick={() => setOpen(true)}><Plus className="h-4 w-4" /> Post vacancy</Button>} />
+      <PageHeader
+        title="Vacancies"
+        subtitle="Post teaching and staff roles. Publish to the public jobs page."
+        actions={
+          <>
+            <BulkImport
+              templateName="vacancies-template.csv"
+              headers={['title', 'jobType', 'department', 'subject', 'qualification', 'experienceMin', 'experienceMax', 'salaryMin', 'salaryMax', 'showSalary', 'openings', 'city', 'state', 'description', 'responsibilities', 'lastDate']}
+              sample={[{ title: 'Mathematics Teacher', jobType: 'FULL_TIME', department: 'Senior Secondary', subject: 'Mathematics', qualification: 'M.Sc, B.Ed', experienceMin: '2', experienceMax: '6', salaryMin: '45000', salaryMax: '65000', showSalary: 'true', openings: '2', city: 'Jaipur', state: 'Rajasthan', description: 'Teach mathematics to senior secondary classes and support school assessments.', responsibilities: 'Plan lessons|Assess students|Attend parent meetings', lastDate: '2026-03-31' }]}
+              description="Import vacancies from a CSV. Use | between responsibilities. Dates should be YYYY-MM-DD. Each row is created as a vacancy."
+              onImport={async (rows) => {
+                const failed: Array<{ row: number; message: string }> = [];
+                let success = 0;
+                for (const [index, row] of rows.entries()) {
+                  try {
+                    const lastDate = new Date(row.lastDate);
+                    if (Number.isNaN(lastDate.getTime())) throw new Error('lastDate must be a valid date (YYYY-MM-DD)');
+                    await api.post('/school/vacancies', {
+                      title: row.title,
+                      department: row.department || undefined,
+                      subject: row.subject || undefined,
+                      jobType: ['FULL_TIME', 'PART_TIME', 'CONTRACT', 'VISITING'].includes(row.jobType) ? row.jobType : 'FULL_TIME',
+                      qualification: row.qualification || undefined,
+                      experienceMin: row.experienceMin ? Number(row.experienceMin) : undefined,
+                      experienceMax: row.experienceMax ? Number(row.experienceMax) : undefined,
+                      salaryMin: row.salaryMin ? Number(row.salaryMin) : undefined,
+                      salaryMax: row.salaryMax ? Number(row.salaryMax) : undefined,
+                      showSalary: row.showSalary ? !['false', '0', 'no'].includes(row.showSalary.toLowerCase()) : true,
+                      openings: Number(row.openings) || 1,
+                      city: row.city || undefined,
+                      state: row.state || undefined,
+                      description: row.description,
+                      responsibilities: row.responsibilities ? row.responsibilities.split('|').map((value) => value.trim()).filter(Boolean) : [],
+                      lastDate: lastDate.toISOString(),
+                    });
+                    success += 1;
+                  } catch (e) {
+                    failed.push({ row: index + 2, message: e instanceof Error ? e.message : 'Could not create vacancy' });
+                  }
+                }
+                qc.invalidateQueries({ queryKey: ['school-vacancies'] });
+                return { success, failed };
+              }}
+            />
+            <Button onClick={() => setOpen(true)}><Plus className="h-4 w-4" /> Post vacancy</Button>
+          </>
+        }
+      />
       <DataState loading={isLoading} error={error} isEmpty={!isLoading && (data?.data ?? []).length === 0} emptyText="No vacancies yet">
         <Table head={['Title', 'Type', 'Openings', 'Last date', 'Status', '']}>
           {(data?.data ?? []).map((v: any) => (
-            <tr key={v.id} className="hover:bg-slate-50">
-              <td className="px-4 py-3 font-medium text-slate-700">{v.title}<br /><span className="text-xs text-slate-400">{v.department ?? v.subject ?? ''}</span></td>
-              <td className="px-4 py-3 text-slate-600">{v.jobType}</td>
-              <td className="px-4 py-3 text-slate-600">{v.openings}</td>
-              <td className="px-4 py-3 text-slate-500">{fmtDate(v.lastDate)}</td>
+            <tr key={v.id} className="hover:bg-ink-50">
+              <td className="px-4 py-3 font-medium text-ink-700">{v.title}<br /><span className="text-xs text-ink-400">{v.department ?? v.subject ?? ''}</span></td>
+              <td className="px-4 py-3 text-ink-600">{v.jobType}</td>
+              <td className="px-4 py-3 text-ink-600">{v.openings}</td>
+              <td className="px-4 py-3 text-ink-500">{fmtDate(v.lastDate)}</td>
               <td className="px-4 py-3"><Badge status={v.status} /></td>
               <td className="px-4 py-3">
                 <div className="flex flex-wrap gap-2">
@@ -113,7 +161,7 @@ export function SchoolVacancies() {
             <Field label="City"><Input value={form.city} onChange={(e) => set('city', e.target.value)} /></Field>
             <Field label="State"><Input value={form.state} onChange={(e) => set('state', e.target.value)} /></Field>
             <Field label="Last date"><Input type="date" required value={form.lastDate} onChange={(e) => set('lastDate', e.target.value)} /></Field>
-            <label className="flex items-end gap-2 pb-2 text-sm text-slate-600"><input type="checkbox" checked={form.showSalary} onChange={(e) => set('showSalary', e.target.checked)} /> Show salary publicly</label>
+            <label className="flex items-end gap-2 pb-2 text-sm text-ink-600"><input type="checkbox" checked={form.showSalary} onChange={(e) => set('showSalary', e.target.checked)} /> Show salary publicly</label>
           </div>
           <Field label="Description"><Textarea rows={4} required value={form.description} onChange={(e) => set('description', e.target.value)} /></Field>
           <Field label="Responsibilities (one per line)"><Textarea rows={3} value={form.responsibilities} onChange={(e) => set('responsibilities', e.target.value)} /></Field>
@@ -172,14 +220,14 @@ export function SchoolVacancyDetail() {
 
   return (
     <div>
-      <Link to="/school/vacancies" className="inline-flex items-center gap-1.5 text-sm text-slate-500 hover:text-brand-700"><ArrowLeft className="h-4 w-4" /> Back</Link>
+      <Link to="/school/vacancies" className="inline-flex items-center gap-1.5 text-sm text-ink-500 hover:text-brand-700"><ArrowLeft className="h-4 w-4" /> Back</Link>
       <DataState loading={isLoading} error={error}>
         {v && (
           <>
             <div className="mt-4 flex flex-wrap items-start justify-between gap-3">
               <div>
-                <h1 className="text-2xl font-semibold text-slate-900">{v.title}</h1>
-                <p className="mt-1 text-sm text-slate-500">{v.department ?? v.subject ?? ''} · {v.jobType} · {v.openings} opening(s)</p>
+                <h1 className="font-display text-3xl font-semibold tracking-[-0.02em] text-ink-900">{v.title}</h1>
+                <p className="mt-1 text-sm text-ink-500">{v.department ?? v.subject ?? ''} · {v.jobType} · {v.openings} opening(s)</p>
               </div>
               <div className="flex items-center gap-2">
                 <Badge status={v.status} />
@@ -187,9 +235,9 @@ export function SchoolVacancyDetail() {
               </div>
             </div>
             <Card className="mt-5 p-5">
-              <h3 className="font-semibold text-slate-900">Job details</h3>
-              <p className="mt-2 whitespace-pre-line text-sm text-slate-600">{v.description}</p>
-              <div className="mt-4 grid gap-2 text-sm text-slate-600 sm:grid-cols-2">
+              <h3 className="font-semibold text-ink-900">Job details</h3>
+              <p className="mt-2 whitespace-pre-line text-sm text-ink-600">{v.description}</p>
+              <div className="mt-4 grid gap-2 text-sm text-ink-600 sm:grid-cols-2">
                 <p>Last date: {fmtDate(v.lastDate)}</p>
                 <p>Location: {[v.city, v.state].filter(Boolean).join(', ') || '—'}</p>
                 <p>Qualification: {v.qualification ?? '—'}</p>
@@ -197,17 +245,17 @@ export function SchoolVacancyDetail() {
               </div>
             </Card>
             <Card className="mt-5 p-5">
-              <h3 className="font-semibold text-slate-900">Applications ({v.applications?.length ?? 0})</h3>
+              <h3 className="font-semibold text-ink-900">Applications ({v.applications?.length ?? 0})</h3>
               <div className="mt-3">
                 <DataState isEmpty={(v.applications ?? []).length === 0} emptyText="No applications yet">
                   <Table head={['Reference', 'Name', 'Email', 'Status', 'Applied', '']}>
                     {(v.applications ?? []).map((a: any) => (
                       <tr key={a.id}>
-                        <td className="px-4 py-3 font-mono text-xs text-slate-500">{a.referenceCode}</td>
-                        <td className="px-4 py-3 font-medium text-slate-700">{a.name}</td>
-                        <td className="px-4 py-3 text-slate-600">{a.email}</td>
+                        <td className="px-4 py-3 font-mono text-xs text-ink-500">{a.referenceCode}</td>
+                        <td className="px-4 py-3 font-medium text-ink-700">{a.name}</td>
+                        <td className="px-4 py-3 text-ink-600">{a.email}</td>
                         <td className="px-4 py-3"><Badge status={a.status} /></td>
-                        <td className="px-4 py-3 text-slate-500">{fmtDate(a.appliedAt)}</td>
+                        <td className="px-4 py-3 text-ink-500">{fmtDate(a.appliedAt)}</td>
                         <td className="px-4 py-3"><Link to={`/school/applications/${a.id}`} className="text-sm font-medium text-brand-700 hover:underline">Review →</Link></td>
                       </tr>
                     ))}
@@ -221,7 +269,7 @@ export function SchoolVacancyDetail() {
 
       <Modal open={editOpen} onClose={() => setEditOpen(false)} title="Edit vacancy" wide>
         <form onSubmit={saveEdit} className="space-y-4">
-          {err && <div className="rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700">{err}</div>}
+          {err && <div className="rounded-lg bg-clay-50 px-4 py-3 text-sm text-clay-700">{err}</div>}
           <Field label="Title"><Input required value={ef.title} onChange={(e) => setEf((f) => ({ ...f, title: e.target.value }))} /></Field>
           <Field label="Description"><Textarea rows={4} value={ef.description} onChange={(e) => setEf((f) => ({ ...f, description: e.target.value }))} /></Field>
           <div className="grid gap-4 sm:grid-cols-3">
@@ -251,23 +299,23 @@ export function SchoolApplications() {
 
   return (
     <div>
-      <PageHeader title="Applications" subtitle="Review candidates across all vacancies." actions={<a href="/api/v1/school/applications/export" className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"><Download className="h-4 w-4" /> Export CSV</a>} />
+      <PageHeader title="Applications" subtitle="Review candidates across all vacancies." actions={<a href="/api/v1/school/applications/export" className="inline-flex items-center gap-1.5 rounded-lg border border-ink-300 px-3 py-2 text-sm font-medium text-ink-700 hover:bg-ink-50"><Download className="h-4 w-4" /> Export CSV</a>} />
       <DataState loading={isLoading} error={error} isEmpty={!isLoading && (data?.data ?? []).length === 0} emptyText="No applications yet">
         <Table head={['Reference', 'Candidate', 'Vacancy', 'Status', 'Applied', '']}>
           {(data?.data ?? []).map((a: any) => (
-            <tr key={a.id} className="hover:bg-slate-50">
-              <td className="px-4 py-3 font-mono text-xs text-slate-500">{a.referenceCode}</td>
-              <td className="px-4 py-3 font-medium text-slate-700">
+            <tr key={a.id} className="hover:bg-ink-50">
+              <td className="px-4 py-3 font-mono text-xs text-ink-500">{a.referenceCode}</td>
+              <td className="px-4 py-3 font-medium text-ink-700">
                 {a.name}
                 <br />
-                <span className="inline-flex items-center gap-1 text-xs text-slate-400">
+                <span className="inline-flex items-center gap-1 text-xs text-ink-400">
                   {a.contactLocked && <Lock className="h-3 w-3" />}
                   {a.email}
                 </span>
               </td>
-              <td className="px-4 py-3 text-slate-600">{a.vacancy?.title ?? '—'}</td>
+              <td className="px-4 py-3 text-ink-600">{a.vacancy?.title ?? '—'}</td>
               <td className="px-4 py-3"><Badge status={a.status} /></td>
-              <td className="px-4 py-3 text-slate-500">{fmtDate(a.appliedAt)}</td>
+              <td className="px-4 py-3 text-ink-500">{fmtDate(a.appliedAt)}</td>
               <td className="px-4 py-3"><Link to={`/school/applications/${a.id}`} className="text-sm font-medium text-brand-700 hover:underline">Review →</Link></td>
             </tr>
           ))}
@@ -369,15 +417,15 @@ export function SchoolApplicationDetail() {
 
   return (
     <div>
-      <Link to="/school/applications" className="inline-flex items-center gap-1.5 text-sm text-slate-500 hover:text-brand-700"><ArrowLeft className="h-4 w-4" /> Back</Link>
+      <Link to="/school/applications" className="inline-flex items-center gap-1.5 text-sm text-ink-500 hover:text-brand-700"><ArrowLeft className="h-4 w-4" /> Back</Link>
       <DataState loading={isLoading} error={error}>
         {a && (
           <>
             <div className="mt-4 flex flex-wrap justify-between gap-3">
               <div>
-                <h1 className="text-2xl font-semibold text-slate-900">{a.name}</h1>
-                <p className="inline-flex items-center gap-2 text-sm text-slate-500">
-                  {a.contactLocked && <Lock className="h-3.5 w-3.5 text-amber-500" />}
+                <h1 className="font-display text-3xl font-semibold tracking-[-0.02em] text-ink-900">{a.name}</h1>
+                <p className="inline-flex items-center gap-2 text-sm text-ink-500">
+                  {a.contactLocked && <Lock className="h-3.5 w-3.5 text-marigold-500" />}
                   {a.email} · {a.phone}
                 </p>
               </div>
@@ -391,8 +439,8 @@ export function SchoolApplicationDetail() {
               </div>
             </div>
             {a.contactLocked && (
-              <Card className="mt-4 border-amber-200 bg-amber-50 p-4">
-                <p className="text-sm text-amber-800">
+              <Card className="mt-4 border-marigold-200 bg-marigold-50 p-4">
+                <p className="text-sm text-marigold-800">
                   Candidate email, phone and resume are masked. Unlocking deducts the one-time contact fee from your hiring wallet.
                 </p>
               </Card>
@@ -400,8 +448,8 @@ export function SchoolApplicationDetail() {
             <div className="mt-5 grid gap-5 lg:grid-cols-[1fr_320px]">
               <div className="space-y-5">
                 <Card className="p-5">
-                  <h3 className="font-semibold text-slate-900">Candidate</h3>
-                  <div className="mt-3 grid gap-2 text-sm text-slate-600 sm:grid-cols-2">
+                  <h3 className="font-semibold text-ink-900">Candidate</h3>
+                  <div className="mt-3 grid gap-2 text-sm text-ink-600 sm:grid-cols-2">
                     <p>Vacancy: {a.vacancy?.title ?? '—'}</p>
                     <p>Reference: {a.referenceCode}</p>
                     <p>Qualification: {a.qualification ?? '—'}</p>
@@ -409,17 +457,17 @@ export function SchoolApplicationDetail() {
                     <p>Applied: {fmtDateTime(a.appliedAt)}</p>
                     <p>Interview: {a.interviewAt ? fmtDateTime(a.interviewAt) : '—'}</p>
                   </div>
-                  {a.coverNote && <p className="mt-4 whitespace-pre-line rounded-lg bg-slate-50 p-3 text-sm text-slate-600">{a.coverNote}</p>}
+                  {a.coverNote && <p className="mt-4 whitespace-pre-line rounded-lg bg-ink-50 p-3 text-sm text-ink-600">{a.coverNote}</p>}
                   {a.resumeUrl ? (
                     <a href={a.resumeUrl} target="_blank" rel="noreferrer" className="mt-3 inline-flex items-center gap-1.5 text-sm font-medium text-brand-700 hover:underline"><Download className="h-4 w-4" /> Download resume</a>
                   ) : (
-                    <p className="mt-3 inline-flex items-center gap-1.5 text-sm text-slate-400"><Lock className="h-4 w-4" /> Resume available after unlocking contact</p>
+                    <p className="mt-3 inline-flex items-center gap-1.5 text-sm text-ink-400"><Lock className="h-4 w-4" /> Resume available after unlocking contact</p>
                   )}
                 </Card>
                 {a.placement && (
-                  <Card className="border-emerald-200 bg-emerald-50 p-5">
-                    <h3 className="inline-flex items-center gap-2 font-semibold text-emerald-900"><CheckCircle2 className="h-4 w-4" /> Placement recorded</h3>
-                    <div className="mt-3 grid gap-2 text-sm text-emerald-800 sm:grid-cols-2">
+                  <Card className="border-brand-200 bg-brand-50 p-5">
+                    <h3 className="inline-flex items-center gap-2 font-semibold text-brand-900"><CheckCircle2 className="h-4 w-4" /> Placement recorded</h3>
+                    <div className="mt-3 grid gap-2 text-sm text-brand-800 sm:grid-cols-2">
                       <p>Annual CTC: {inr(a.placement.annualCtcPaise)}</p>
                       <p>Placement fee: {inr(a.placement.totalPaise)}</p>
                       <p>Joining date: {fmtDate(a.placement.joiningDate)}</p>
@@ -428,14 +476,14 @@ export function SchoolApplicationDetail() {
                   </Card>
                 )}
                 <Card className="p-5">
-                  <h3 className="font-semibold text-slate-900">Status history</h3>
+                  <h3 className="font-semibold text-ink-900">Status history</h3>
                   <ol className="mt-3 space-y-3">
                     {(a.history ?? []).map((h: any) => (
                       <li key={h.id} className="flex gap-3">
                         <span className="mt-1 h-2 w-2 shrink-0 rounded-full bg-brand-500" />
                         <div>
-                          <p className="text-sm text-slate-700">{h.status.replace(/_/g, ' ')}</p>
-                          <p className="text-xs text-slate-400">{fmtDateTime(h.at)}{h.note ? ` · ${h.note}` : ''}</p>
+                          <p className="text-sm text-ink-700">{h.status.replace(/_/g, ' ')}</p>
+                          <p className="text-xs text-ink-400">{fmtDateTime(h.at)}{h.note ? ` · ${h.note}` : ''}</p>
                         </div>
                       </li>
                     ))}
@@ -444,9 +492,9 @@ export function SchoolApplicationDetail() {
               </div>
               <aside className="space-y-5">
                 <Card className="p-5">
-                  <h3 className="font-semibold text-slate-900">Update status</h3>
+                  <h3 className="font-semibold text-ink-900">Update status</h3>
                   {a.status === 'HIRED' ? (
-                    <p className="mt-3 rounded-lg bg-emerald-50 p-3 text-sm text-emerald-800">
+                    <p className="mt-3 rounded-lg bg-brand-50 p-3 text-sm text-brand-800">
                       This candidate is hired. The placement and fee invoice are managed under Placements.
                     </p>
                   ) : (
@@ -477,7 +525,7 @@ export function SchoolApplicationDetail() {
       <Modal open={hireOpen} onClose={() => setHireOpen(false)} title="Record a hire" footer={<><Button variant="secondary" onClick={() => setHireOpen(false)}>Cancel</Button><Button form="hire-form" type="submit" loading={hireBusy}>Record hire</Button></>}>
         <form id="hire-form" onSubmit={hire} className="space-y-3">
           {hireErr && <ErrorNote>{hireErr}</ErrorNote>}
-          <div className="rounded-lg bg-amber-50 p-3 text-sm text-amber-800">
+          <div className="rounded-lg bg-marigold-50 p-3 text-sm text-marigold-800">
             Recording a hire creates a placement and raises the placement fee invoice. The candidate will be asked to confirm it.
           </div>
           <Field label="Annual CTC (₹)" hint="Required by the platform for placement fee calculation and candidate confirmation.">

@@ -55,11 +55,11 @@ export function AdminOrders() {
       <DataState loading={isLoading} error={error} isEmpty={!isLoading && (data?.data ?? []).length === 0} emptyText="No orders yet">
         <Table head={['Order', 'School', 'Vendor', 'Total', 'Payment', 'Status', 'Frozen', 'Actions']}>
           {(data?.data ?? []).map((o: any) => (
-            <tr key={o.id} className="hover:bg-slate-50">
-              <td className="px-4 py-3 font-medium text-slate-700">{o.orderNo}<br /><span className="text-xs text-slate-400">{fmtDate(o.createdAt)}</span></td>
-              <td className="px-4 py-3 text-slate-600">{o.school?.name ?? '—'}</td>
-              <td className="px-4 py-3 text-slate-600">{o.vendor?.businessName ?? '—'}</td>
-              <td className="px-4 py-3 text-slate-600">{inr(o.totalPaise)}</td>
+            <tr key={o.id} className="hover:bg-ink-50">
+              <td className="px-4 py-3 font-medium text-ink-700">{o.orderNo}<br /><span className="text-xs text-ink-400">{fmtDate(o.createdAt)}</span></td>
+              <td className="px-4 py-3 text-ink-600">{o.school?.name ?? '—'}</td>
+              <td className="px-4 py-3 text-ink-600">{o.vendor?.businessName ?? '—'}</td>
+              <td className="px-4 py-3 text-ink-600">{inr(o.totalPaise)}</td>
               <td className="px-4 py-3"><Badge status={o.paymentStatus} /></td>
               <td className="px-4 py-3"><Badge status={o.status} /></td>
               <td className="px-4 py-3">{o.frozen ? <Badge status="ON_HOLD">Yes</Badge> : '—'}</td>
@@ -78,7 +78,7 @@ export function AdminOrders() {
       <Modal open={Boolean(selected)} onClose={() => setSelected(null)} title="Override order status" footer={<><Button variant="secondary" onClick={() => setSelected(null)}>Cancel</Button><Button onClick={override} disabled={!reason}>Apply</Button></>}>
         <div className="space-y-3">
           {err && <ErrorNote>{err}</ErrorNote>}
-          <p className="text-sm text-slate-500">Order {selected?.orderNo}</p>
+          <p className="text-sm text-ink-500">Order {selected?.orderNo}</p>
           <Field label="New status">
             <Select value={newStatus} onChange={(e) => setNewStatus(e.target.value)}>
               {ORDER_STATUSES.map((s) => <option key={s} value={s}>{s.replace(/_/g, ' ')}</option>)}
@@ -129,14 +129,14 @@ export function AdminCommission() {
       <div className="grid gap-4 sm:grid-cols-3">
         {(summary.data?.data?.byAccount ?? []).map((a: any) => (
           <Card key={`${a.account}-${a.direction}`} className="p-4">
-            <p className="text-xs uppercase text-slate-400">{a.account.replace(/_/g, ' ')} · {a.direction}</p>
-            <p className="mt-1 text-xl font-semibold text-slate-800">{inr(a._sum?.amountPaise ?? 0)}</p>
+            <p className="text-xs uppercase text-ink-400">{a.account.replace(/_/g, ' ')} · {a.direction}</p>
+            <p className="mt-1 text-xl font-semibold text-ink-800">{inr(a._sum?.amountPaise ?? 0)}</p>
           </Card>
         ))}
       </div>
 
       <Card className="mt-5 p-5">
-        <h3 className="font-semibold text-slate-900">Create commission rule</h3>
+        <h3 className="font-semibold text-ink-900">Create commission rule</h3>
         <form onSubmit={create} className="mt-3 grid gap-3 md:grid-cols-3">
           {err && <div className="md:col-span-3"><ErrorNote>{err}</ErrorNote></div>}
           <Field label="Scope">
@@ -182,12 +182,12 @@ export function AdminCommission() {
         <DataState loading={isLoading} error={error} isEmpty={!isLoading && (data?.data ?? []).length === 0} emptyText="No commission rules">
           <Table head={['Scope', 'Target', 'Type', 'Rate / amount', 'GST', 'Status']}>
             {(data?.data ?? []).map((r: any) => (
-              <tr key={r.id} className="hover:bg-slate-50">
+              <tr key={r.id} className="hover:bg-ink-50">
                 <td className="px-4 py-3"><Badge>{r.scope}</Badge></td>
-                <td className="px-4 py-3 text-slate-600">{r.category ?? r.vendorId ?? 'All'}</td>
-                <td className="px-4 py-3 text-slate-600">{r.type}</td>
-                <td className="px-4 py-3 font-medium text-slate-700">{r.type === 'FLAT' ? inr(r.flatPaise) : `${(r.rateBps / 100).toFixed(2)}%`}</td>
-                <td className="px-4 py-3 text-slate-600">{r.gstOnCommission ? '18%' : '—'}</td>
+                <td className="px-4 py-3 text-ink-600">{r.category ?? r.vendorId ?? 'All'}</td>
+                <td className="px-4 py-3 text-ink-600">{r.type}</td>
+                <td className="px-4 py-3 font-medium text-ink-700">{r.type === 'FLAT' ? inr(r.flatPaise) : `${(r.rateBps / 100).toFixed(2)}%`}</td>
+                <td className="px-4 py-3 text-ink-600">{r.gstOnCommission ? '18%' : '—'}</td>
                 <td className="px-4 py-3"><Badge status={r.status} /></td>
               </tr>
             ))}
@@ -245,13 +245,13 @@ export function AdminSettlements() {
       <DataState loading={isLoading} error={error} isEmpty={!isLoading && (data?.data ?? []).length === 0} emptyText="No settlements yet">
         <Table head={['Vendor', 'Period', 'Gross', 'Commission', 'GST', 'Net', 'Status', 'Actions']}>
           {(data?.data ?? []).map((s: any) => (
-            <tr key={s.id} className="hover:bg-slate-50">
-              <td className="px-4 py-3 font-medium text-slate-700">{s.vendor?.businessName ?? '—'}</td>
-              <td className="px-4 py-3 text-slate-500">{fmtDate(s.periodFrom)} – {fmtDate(s.periodTo)}</td>
-              <td className="px-4 py-3 text-slate-600">{inr(s.grossPaise)}</td>
-              <td className="px-4 py-3 text-slate-600">{inr(s.commissionPaise)}</td>
-              <td className="px-4 py-3 text-slate-600">{inr(s.gstOnCommissionPaise)}</td>
-              <td className="px-4 py-3 font-semibold text-slate-800">{inr(s.netPayablePaise)}</td>
+            <tr key={s.id} className="hover:bg-ink-50">
+              <td className="px-4 py-3 font-medium text-ink-700">{s.vendor?.businessName ?? '—'}</td>
+              <td className="px-4 py-3 text-ink-500">{fmtDate(s.periodFrom)} – {fmtDate(s.periodTo)}</td>
+              <td className="px-4 py-3 text-ink-600">{inr(s.grossPaise)}</td>
+              <td className="px-4 py-3 text-ink-600">{inr(s.commissionPaise)}</td>
+              <td className="px-4 py-3 text-ink-600">{inr(s.gstOnCommissionPaise)}</td>
+              <td className="px-4 py-3 font-semibold text-ink-800">{inr(s.netPayablePaise)}</td>
               <td className="px-4 py-3"><Badge status={s.status} /></td>
               <td className="px-4 py-3">
                 <div className="flex flex-wrap gap-1.5">
@@ -282,13 +282,13 @@ export function AdminTransactions() {
       <DataState loading={isLoading} error={error} isEmpty={!isLoading && (data?.data ?? []).length === 0} emptyText="No captured payments yet">
         <Table head={['Payment', 'Amount', 'Commission', 'GST', 'Vendor payable', 'Captured at']}>
           {(data?.data ?? []).map((p: any) => (
-            <tr key={p.id} className="hover:bg-slate-50">
-              <td className="px-4 py-3 font-mono text-xs text-slate-600">{p.id.slice(0, 8)}…</td>
-              <td className="px-4 py-3 font-medium text-slate-800">{inr(p.amountPaise)}</td>
-              <td className="px-4 py-3 text-slate-600">{inr(p.split?.commissionPaise)}</td>
-              <td className="px-4 py-3 text-slate-600">{inr(p.split?.gstOnCommissionPaise)}</td>
-              <td className="px-4 py-3 font-medium text-emerald-700">{inr(p.split?.vendorPayablePaise)}</td>
-              <td className="px-4 py-3 text-slate-500">{fmtDateTime(p.paidAt)}</td>
+            <tr key={p.id} className="hover:bg-ink-50">
+              <td className="px-4 py-3 font-mono text-xs text-ink-600">{p.id.slice(0, 8)}…</td>
+              <td className="px-4 py-3 font-medium text-ink-800">{inr(p.amountPaise)}</td>
+              <td className="px-4 py-3 text-ink-600">{inr(p.split?.commissionPaise)}</td>
+              <td className="px-4 py-3 text-ink-600">{inr(p.split?.gstOnCommissionPaise)}</td>
+              <td className="px-4 py-3 font-medium text-brand-700">{inr(p.split?.vendorPayablePaise)}</td>
+              <td className="px-4 py-3 text-ink-500">{fmtDateTime(p.paidAt)}</td>
             </tr>
           ))}
         </Table>

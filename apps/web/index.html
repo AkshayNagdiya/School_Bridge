@@ -3,8 +3,26 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="description" content="School supplies, services, courses and jobs. One platform for schools and vendors." />
-    <title>SchoolBridge — Supplies, Services & Jobs</title>
+    <meta name="description" content="SchoolBridge connects schools with verified suppliers, transparent procurement, and a trusted public hiring platform." />
+    <meta name="theme-color" content="#0B1437" />
+    <meta property="og:title" content="SchoolBridge — Supplies, Services & Careers for Schools" />
+    <meta property="og:description" content="Source trusted school supplies, run transparent procurement, and hire great teachers in one accountable platform." />
+    <meta property="og:type" content="website" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <script>
+      try {
+        var param = new URLSearchParams(location.search).get('theme');
+        var stored = localStorage.getItem('sb-theme');
+        var dark = param ? param === 'dark' : stored ? stored === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches;
+        if (dark) document.documentElement.classList.add('dark');
+      } catch (e) {}
+    </script>
+    <title>SchoolBridge — Supplies, Services & Careers for Schools</title>
   </head>
   <body>
     <div id="root"></div>

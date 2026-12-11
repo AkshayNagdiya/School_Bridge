@@ -5,7 +5,7 @@ import { ArrowLeft } from 'lucide-react';
 import { api, buildQuery } from '../../lib/api';
 import { fmtDate, fmtDateTime, inr } from '../../lib/format';
 import {
-  Badge, Button, Card, DataState, ErrorNote, Field, Input, Modal, PageHeader, Pagination, Select, Table, Textarea,
+  Alert, Badge, Button, Card, DataState, ErrorNote, Field, Input, Modal, PageHeader, Pagination, Select, Table, Textarea,
 } from '../../components/ui';
 import type { Meta } from '../../lib/types';
 
@@ -23,11 +23,11 @@ export function VendorRequirements() {
       <DataState loading={isLoading} error={error} isEmpty={!isLoading && (data?.data ?? []).length === 0} emptyText="No RFQs received yet">
         <Table head={['Requirement', 'School', 'Items', 'Deadline', 'Status', '']}>
           {(data?.data ?? []).map((r: any) => (
-            <tr key={r.id} className="hover:bg-slate-50">
-              <td className="px-4 py-3 font-medium text-slate-700">{r.title}<br /><span className="text-xs text-slate-400">{r.academicYear ?? ''}</span></td>
-              <td className="px-4 py-3 text-slate-600">{r.school?.name ?? '—'}</td>
-              <td className="px-4 py-3 text-slate-600">{(r.items ?? []).length}</td>
-              <td className="px-4 py-3 text-slate-500">{fmtDate(r.deadline)}</td>
+            <tr key={r.id} className="hover:bg-ink-50">
+              <td className="px-4 py-3 font-medium text-ink-700">{r.title}<br /><span className="text-xs text-ink-400">{r.academicYear ?? ''}</span></td>
+              <td className="px-4 py-3 text-ink-600">{r.school?.name ?? '—'}</td>
+              <td className="px-4 py-3 text-ink-600">{(r.items ?? []).length}</td>
+              <td className="px-4 py-3 text-ink-500">{fmtDate(r.deadline)}</td>
               <td className="px-4 py-3"><Badge status={r.status} /></td>
               <td className="px-4 py-3"><Link to={`/vendor/requirements/${r.id}`} className="text-sm font-medium text-brand-700 hover:underline">Quote →</Link></td>
             </tr>
@@ -105,26 +105,26 @@ export function VendorRequirementDetail() {
 
   return (
     <div>
-      <Link to="/vendor/requirements" className="inline-flex items-center gap-1.5 text-sm text-slate-500 hover:text-brand-700"><ArrowLeft className="h-4 w-4" /> Back</Link>
+      <Link to="/vendor/requirements" className="inline-flex items-center gap-1.5 text-sm text-ink-500 hover:text-brand-700"><ArrowLeft className="h-4 w-4" /> Back</Link>
       <DataState loading={isLoading} error={error}>
         {req && (
           <>
             <div className="mt-4 flex flex-wrap items-start justify-between gap-3">
               <div>
-                <h1 className="text-2xl font-semibold text-slate-900">{req.title}</h1>
-                <p className="mt-1 text-sm text-slate-500">{req.school?.name} · Deadline {fmtDate(req.deadline)}</p>
+                <h1 className="font-display text-3xl font-semibold tracking-[-0.02em] text-ink-900">{req.title}</h1>
+                <p className="mt-1 text-sm text-ink-500">{req.school?.name} · Deadline {fmtDate(req.deadline)}</p>
               </div>
               <Badge status={req.status} />
             </div>
-            {msg && <div className="mt-3 rounded-lg bg-emerald-50 px-4 py-2 text-sm text-emerald-700">{msg}</div>}
+            {msg && <div className="mt-3"><Alert tone="success">{msg}</Alert></div>}
 
             <Card className="mt-5 p-5">
-              <h3 className="font-semibold text-slate-900">Items requested</h3>
+              <h3 className="font-semibold text-ink-900">Items requested</h3>
               <div className="mt-3 space-y-2">
                 {(req.items ?? []).map((it: any) => (
-                  <div key={it.id} className="rounded-lg border border-slate-200 p-3">
-                    <p className="font-medium text-slate-700">{it.category} — {it.description}</p>
-                    {it.studentCount ? <p className="text-xs text-slate-400">Students: {it.studentCount}</p> : null}
+                  <div key={it.id} className="rounded-lg border border-ink-200 p-3">
+                    <p className="font-medium text-ink-700">{it.category} — {it.description}</p>
+                    {it.studentCount ? <p className="text-xs text-ink-400">Students: {it.studentCount}</p> : null}
                     {(it.sizes ?? []).length > 0 && <div className="mt-2 flex flex-wrap gap-2">{it.sizes.map((s: any, i: number) => <Badge key={i}>{s.size}: {s.qty}</Badge>)}</div>}
                   </div>
                 ))}
@@ -134,34 +134,34 @@ export function VendorRequirementDetail() {
             {activeQuote ? (
               <Card className="mt-5 p-5">
                 <div className="flex flex-wrap items-center justify-between gap-3">
-                  <h3 className="font-semibold text-slate-900">Your quotation</h3>
+                  <h3 className="font-semibold text-ink-900">Your quotation</h3>
                   <Badge status={activeQuote.status} />
                 </div>
                 <Table head={['Description', 'Qty', 'Unit', 'Total']}>
                   {(activeQuote.items ?? []).map((qi: any) => (
                     <tr key={qi.id}>
-                      <td className="px-4 py-3 text-slate-700">{qi.description}</td>
-                      <td className="px-4 py-3 text-slate-600">{qi.qty}</td>
-                      <td className="px-4 py-3 text-slate-600">{inr(qi.unitPricePaise)}</td>
-                      <td className="px-4 py-3 font-medium text-slate-700">{inr(qi.totalPaise)}</td>
+                      <td className="px-4 py-3 text-ink-700">{qi.description}</td>
+                      <td className="px-4 py-3 text-ink-600">{qi.qty}</td>
+                      <td className="px-4 py-3 text-ink-600">{inr(qi.unitPricePaise)}</td>
+                      <td className="px-4 py-3 font-medium text-ink-700">{inr(qi.totalPaise)}</td>
                     </tr>
                   ))}
                 </Table>
-                <div className="mt-3 text-right text-sm text-slate-600">
+                <div className="mt-3 text-right text-sm text-ink-600">
                   <p>Subtotal {inr(activeQuote.subtotalPaise)} · Tax {inr(activeQuote.taxPaise)} · Discount {inr(activeQuote.discountPaise)}</p>
-                  <p className="text-lg font-semibold text-slate-900">{inr(activeQuote.grandTotalPaise)}</p>
+                  <p className="text-lg font-semibold text-ink-900">{inr(activeQuote.grandTotalPaise)}</p>
                 </div>
                 <Button variant="secondary" className="mt-3" onClick={() => withdraw(activeQuote.id)}>Withdraw quotation</Button>
               </Card>
             ) : (
               <Card className="mt-5 p-5">
-                <h3 className="font-semibold text-slate-900">Submit quotation</h3>
+                <h3 className="font-semibold text-ink-900">Submit quotation</h3>
                 <form onSubmit={submit} className="mt-3 space-y-3">
                   {err && <ErrorNote>{err}</ErrorNote>}
                   <div className="space-y-2">
                     {(req.items ?? []).map((it: any) => (
-                      <div key={it.id} className="grid items-end gap-2 rounded-lg bg-slate-50 p-3 sm:grid-cols-[1fr_120px_120px]">
-                        <p className="text-sm text-slate-600">{it.category} — {it.description}</p>
+                      <div key={it.id} className="grid items-end gap-2 rounded-lg bg-ink-50 p-3 sm:grid-cols-[1fr_120px_120px]">
+                        <p className="text-sm text-ink-600">{it.category} — {it.description}</p>
                         <Field label="Qty"><Input type="number" min={1} value={lines[it.id]?.qty ?? ''} onChange={(e) => setLine(it.id, 'qty', e.target.value)} /></Field>
                         <Field label="Unit price (₹)"><Input type="number" min={0} required value={lines[it.id]?.price ?? ''} onChange={(e) => setLine(it.id, 'price', e.target.value)} /></Field>
                       </div>
@@ -223,12 +223,12 @@ export function VendorQuotations() {
       <DataState loading={isLoading} error={error} isEmpty={!isLoading && (data?.data ?? []).length === 0} emptyText="No quotations yet">
         <Table head={['Requirement', 'Total', 'Delivery', 'Status', 'Submitted', '']}>
           {(data?.data ?? []).map((q: any) => (
-            <tr key={q.id} className="hover:bg-slate-50">
-              <td className="px-4 py-3 font-medium text-slate-700">{q.requirement?.title ?? '—'}</td>
-              <td className="px-4 py-3 text-slate-600">{inr(q.grandTotalPaise)}</td>
-              <td className="px-4 py-3 text-slate-500">{fmtDate(q.deliveryDate)}</td>
+            <tr key={q.id} className="hover:bg-ink-50">
+              <td className="px-4 py-3 font-medium text-ink-700">{q.requirement?.title ?? '—'}</td>
+              <td className="px-4 py-3 text-ink-600">{inr(q.grandTotalPaise)}</td>
+              <td className="px-4 py-3 text-ink-500">{fmtDate(q.deliveryDate)}</td>
               <td className="px-4 py-3"><Badge status={q.status} /></td>
-              <td className="px-4 py-3 text-slate-500">{fmtDateTime(q.createdAt)}</td>
+              <td className="px-4 py-3 text-ink-500">{fmtDateTime(q.createdAt)}</td>
               <td className="px-4 py-3">
                 <div className="flex flex-wrap gap-2">
                   {q.status === 'SUBMITTED' && <Button variant="ghost" onClick={() => openEdit(q)}>Revise</Button>}

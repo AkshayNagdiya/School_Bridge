@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '../../lib/api';
 import { useAuth } from '../../store/auth';
-import { Badge, Button, Card, DataState, ErrorNote, Field, Input, PageHeader } from '../../components/ui';
+import { Alert, Badge, Button, Card, DataState, ErrorNote, Field, Input, PageHeader } from '../../components/ui';
 
 type Address = { line1?: string; city?: string; state?: string; pincode?: string };
 
@@ -62,7 +62,7 @@ export default function ProfilePage() {
         {entity && (
           <form onSubmit={save} className="grid gap-5 lg:grid-cols-[1fr_320px]">
             <Card className="p-5">
-              {msg && <div className="mb-3 rounded-lg bg-emerald-50 px-4 py-2 text-sm text-emerald-700">{msg}</div>}
+              {msg && <div className="mb-3"><Alert tone="success">{msg}</Alert></div>}
               {err && <div className="mb-3"><ErrorNote>{err}</ErrorNote></div>}
               <div className="grid gap-3 sm:grid-cols-2">
                 <Field label={isSchool ? 'School name' : 'Business name'}><Input required value={form.name ?? form.businessName ?? ''} onChange={(e) => set(isSchool ? 'name' : 'businessName', e.target.value)} /></Field>
@@ -84,7 +84,7 @@ export default function ProfilePage() {
                 )}
               </div>
 
-              <h3 className="mt-5 font-semibold text-slate-900">Address</h3>
+              <h3 className="mt-5 font-semibold text-ink-900">Address</h3>
               <div className="mt-2 grid gap-3 sm:grid-cols-2">
                 <Field label="Line 1"><Input value={addr.line1 ?? ''} onChange={(e) => setAddr((a) => ({ ...a, line1: e.target.value }))} /></Field>
                 <Field label="City"><Input value={addr.city ?? ''} onChange={(e) => setAddr((a) => ({ ...a, city: e.target.value }))} /></Field>
@@ -98,9 +98,9 @@ export default function ProfilePage() {
 
             <aside className="space-y-4">
               <Card className="p-5">
-                <h3 className="font-semibold text-slate-900">Account</h3>
-                <div className="mt-2 space-y-1 text-sm text-slate-600">
-                  <p>Code: <span className="font-medium text-slate-800">{entity.code ?? '—'}</span></p>
+                <h3 className="font-semibold text-ink-900">Account</h3>
+                <div className="mt-2 space-y-1 text-sm text-ink-600">
+                  <p>Code: <span className="font-medium text-ink-800">{entity.code ?? '—'}</span></p>
                   <p>Status: <Badge status={entity.status} /></p>
                   {!isSchool && <p>KYC: <Badge status={entity.kycVerified ? 'VERIFIED' : 'PENDING'} /></p>}
                   {!isSchool && <p>Rating: {entity.ratingAvg?.toFixed?.(1) ?? 0} ({entity.ratingCount ?? 0})</p>}

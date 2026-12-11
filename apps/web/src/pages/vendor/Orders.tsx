@@ -4,7 +4,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowLeft, FileText } from 'lucide-react';
 import { api, buildQuery } from '../../lib/api';
 import { fmtDate, fmtDateTime, humanize, inr } from '../../lib/format';
-import { Badge, Button, Card, DataState, ErrorNote, PageHeader, Pagination, StatCard, Table } from '../../components/ui';
+import { Alert, Badge, Button, Card, DataState, ErrorNote, PageHeader, Pagination, PrintButton, StatCard, Table } from '../../components/ui';
 import type { Meta } from '../../lib/types';
 
 export function VendorOrders() {
@@ -21,13 +21,13 @@ export function VendorOrders() {
       <DataState loading={isLoading} error={error} isEmpty={!isLoading && (data?.data ?? []).length === 0} emptyText="No orders yet">
         <Table head={['Order', 'School', 'Total', 'Payment', 'Status', 'Created', '']}>
           {(data?.data ?? []).map((o: any) => (
-            <tr key={o.id} className="hover:bg-slate-50">
-              <td className="px-4 py-3 font-medium text-slate-700">{o.orderNo}</td>
-              <td className="px-4 py-3 text-slate-600">{o.school?.name ?? '—'}</td>
-              <td className="px-4 py-3 text-slate-600">{inr(o.totalPaise)}</td>
+            <tr key={o.id} className="hover:bg-ink-50">
+              <td className="px-4 py-3 font-medium text-ink-700">{o.orderNo}</td>
+              <td className="px-4 py-3 text-ink-600">{o.school?.name ?? '—'}</td>
+              <td className="px-4 py-3 text-ink-600">{inr(o.totalPaise)}</td>
               <td className="px-4 py-3"><Badge status={o.paymentStatus} /></td>
               <td className="px-4 py-3"><Badge status={o.status} /></td>
-              <td className="px-4 py-3 text-slate-500">{fmtDate(o.createdAt)}</td>
+              <td className="px-4 py-3 text-ink-500">{fmtDate(o.createdAt)}</td>
               <td className="px-4 py-3"><Link to={`/vendor/orders/${o.id}`} className="text-sm font-medium text-brand-700 hover:underline">Open →</Link></td>
             </tr>
           ))}
@@ -80,47 +80,47 @@ export function VendorOrderDetail() {
 
   return (
     <div>
-      <Link to="/vendor/orders" className="inline-flex items-center gap-1.5 text-sm text-slate-500 hover:text-brand-700"><ArrowLeft className="h-4 w-4" /> Back to orders</Link>
+      <Link to="/vendor/orders" className="inline-flex items-center gap-1.5 text-sm text-ink-500 hover:text-brand-700"><ArrowLeft className="h-4 w-4" /> Back to orders</Link>
       <DataState loading={isLoading} error={error}>
         {order && (
           <>
             <div className="mt-4 flex flex-wrap justify-between gap-3">
               <div>
-                <h1 className="text-2xl font-semibold text-slate-900">{order.orderNo}</h1>
-                <p className="text-sm text-slate-500">{order.school?.name} · {fmtDate(order.createdAt)}</p>
+                <h1 className="font-display text-3xl font-semibold tracking-[-0.02em] text-ink-900">{order.orderNo}</h1>
+                <p className="text-sm text-ink-500">{order.school?.name} · {fmtDate(order.createdAt)}</p>
               </div>
-              <div className="flex items-center gap-2"><Badge status={order.paymentStatus} /><Badge status={order.status} /></div>
+              <div className="flex items-center gap-2"><Badge status={order.paymentStatus} /><Badge status={order.status} /><PrintButton /></div>
             </div>
-            {msg && <div className="mt-3 rounded-lg bg-emerald-50 px-4 py-2 text-sm text-emerald-700">{msg}</div>}
+            {msg && <div className="mt-3"><Alert tone="success">{msg}</Alert></div>}
             {err && <div className="mt-3"><ErrorNote>{err}</ErrorNote></div>}
 
             <div className="mt-5 grid gap-5 lg:grid-cols-[1fr_320px]">
               <div className="space-y-5">
                 <Card className="p-5">
-                  <h3 className="font-semibold text-slate-900">Items</h3>
+                  <h3 className="font-semibold text-ink-900">Items</h3>
                   <div className="mt-3">
                     <Table head={['Item', 'Qty', 'Unit', 'Total']}>
                       {(order.items ?? []).map((it: any) => (
                         <tr key={it.id}>
-                          <td className="px-4 py-3 text-slate-700">{it.description}</td>
-                          <td className="px-4 py-3 text-slate-600">{it.qty}</td>
-                          <td className="px-4 py-3 text-slate-600">{inr(it.unitPricePaise)}</td>
-                          <td className="px-4 py-3 font-medium text-slate-700">{inr(it.totalPaise)}</td>
+                          <td className="px-4 py-3 text-ink-700">{it.description}</td>
+                          <td className="px-4 py-3 text-ink-600">{it.qty}</td>
+                          <td className="px-4 py-3 text-ink-600">{inr(it.unitPricePaise)}</td>
+                          <td className="px-4 py-3 font-medium text-ink-700">{inr(it.totalPaise)}</td>
                         </tr>
                       ))}
                     </Table>
-                    <p className="mt-3 text-right text-lg font-semibold text-slate-900">Total: {inr(order.totalPaise)}</p>
+                    <p className="mt-3 text-right text-lg font-semibold text-ink-900">Total: {inr(order.totalPaise)}</p>
                   </div>
                 </Card>
                 <Card className="p-5">
-                  <h3 className="font-semibold text-slate-900">Timeline</h3>
+                  <h3 className="font-semibold text-ink-900">Timeline</h3>
                   <ol className="mt-3 space-y-3">
                     {(order.history ?? []).map((h: any) => (
                       <li key={h.id} className="flex gap-3">
                         <span className="mt-1 h-2 w-2 shrink-0 rounded-full bg-brand-500" />
                         <div>
-                          <p className="text-sm text-slate-700">{humanize(h.toStatus)}</p>
-                          <p className="text-xs text-slate-400">{fmtDateTime(h.at)}{h.note ? ` · ${h.note}` : ''}</p>
+                          <p className="text-sm text-ink-700">{humanize(h.toStatus)}</p>
+                          <p className="text-xs text-ink-400">{fmtDateTime(h.at)}{h.note ? ` · ${h.note}` : ''}</p>
                         </div>
                       </li>
                     ))}
@@ -130,24 +130,24 @@ export function VendorOrderDetail() {
 
               <aside className="space-y-4">
                 <Card className="p-5">
-                  <h3 className="font-semibold text-slate-900">Fulfilment</h3>
-                  {order.frozen && <p className="mt-2 text-sm text-rose-600">This order is frozen by the platform.</p>}
+                  <h3 className="font-semibold text-ink-900">Fulfilment</h3>
+                  {order.frozen && <p className="mt-2 text-sm text-clay-600">This order is frozen by the platform.</p>}
                   <div className="mt-3 flex flex-col gap-2">
                     {['CONFIRMED', 'ACCEPTED', 'PENDING'].includes(order.status) && <Button onClick={() => setStatus('IN_PRODUCTION')} loading={busy}>Mark in production</Button>}
                     {order.status === 'IN_PRODUCTION' && <Button onClick={() => setStatus('DISPATCHED')} loading={busy}>Mark dispatched</Button>}
                     {!['DISPATCHED', 'DELIVERED', 'COMPLETED', 'CANCELLED', 'REFUNDED'].includes(order.status) && (
-                      <p className="text-xs text-slate-400">School confirms delivery after dispatch.</p>
+                      <p className="text-xs text-ink-400">School confirms delivery after dispatch.</p>
                     )}
                   </div>
                 </Card>
                 <Card className="p-5">
-                  <h3 className="font-semibold text-slate-900">Invoice</h3>
+                  <h3 className="font-semibold text-ink-900">Invoice</h3>
                   {hasInvoice ? (
                     <div className="mt-2 space-y-2">
                       {order.invoices.map((inv: any) => (
-                        <div key={inv.id} className="rounded-lg border border-slate-200 p-3">
-                          <div className="flex items-center justify-between"><span className="text-sm font-medium text-slate-700">{inv.invoiceNo}</span><Badge status={inv.status} /></div>
-                          <p className="mt-1 text-sm text-slate-500">{inr(inv.totalPaise)} · due {fmtDate(inv.dueDate)}</p>
+                        <div key={inv.id} className="rounded-lg border border-ink-200 p-3">
+                          <div className="flex items-center justify-between"><span className="text-sm font-medium text-ink-700">{inv.invoiceNo}</span><Badge status={inv.status} /></div>
+                          <p className="mt-1 text-sm text-ink-500">{inr(inv.totalPaise)} · due {fmtDate(inv.dueDate)}</p>
                         </div>
                       ))}
                     </div>
@@ -179,18 +179,18 @@ export function VendorEarnings() {
           <StatCard label="Payable to you" value={inr(Number(totals.payable))} />
         </div>
         <Card className="mt-6 p-5">
-          <h3 className="font-semibold text-slate-900">Per-order breakdown</h3>
+          <h3 className="font-semibold text-ink-900">Per-order breakdown</h3>
           <div className="mt-3">
             <DataState isEmpty={(data?.data?.orders ?? []).length === 0} emptyText="No earnings yet">
               <Table head={['Order', 'Status', 'Gross', 'Commission', 'GST', 'Payable']}>
                 {(data?.data?.orders ?? []).map((o: any) => (
-                  <tr key={o.id} className="hover:bg-slate-50">
-                    <td className="px-4 py-3 font-medium text-slate-700">{o.orderNo}</td>
+                  <tr key={o.id} className="hover:bg-ink-50">
+                    <td className="px-4 py-3 font-medium text-ink-700">{o.orderNo}</td>
                     <td className="px-4 py-3"><Badge status={o.status} /></td>
-                    <td className="px-4 py-3 text-slate-600">{inr(Number(o.split?.gross ?? 0))}</td>
-                    <td className="px-4 py-3 text-slate-600">{inr(Number(o.split?.commission ?? 0))}</td>
-                    <td className="px-4 py-3 text-slate-600">{inr(Number(o.split?.gst ?? 0))}</td>
-                    <td className="px-4 py-3 font-medium text-emerald-700">{inr(Number(o.split?.payable ?? 0))}</td>
+                    <td className="px-4 py-3 text-ink-600">{inr(Number(o.split?.gross ?? 0))}</td>
+                    <td className="px-4 py-3 text-ink-600">{inr(Number(o.split?.commission ?? 0))}</td>
+                    <td className="px-4 py-3 text-ink-600">{inr(Number(o.split?.gst ?? 0))}</td>
+                    <td className="px-4 py-3 font-medium text-brand-700">{inr(Number(o.split?.payable ?? 0))}</td>
                   </tr>
                 ))}
               </Table>
@@ -211,12 +211,12 @@ export function VendorSettlements() {
       <DataState loading={isLoading} error={error} isEmpty={!isLoading && (data?.data ?? []).length === 0} emptyText="No settlements yet">
         <Table head={['Period', 'Orders', 'Amount', 'Status', 'Created']}>
           {(data?.data ?? []).map((s: any) => (
-            <tr key={s.id} className="hover:bg-slate-50">
-              <td className="px-4 py-3 font-medium text-slate-700">{fmtDate(s.periodStart)} – {fmtDate(s.periodEnd)}</td>
-              <td className="px-4 py-3 text-slate-600">{s.orders?.length ?? 0}</td>
-              <td className="px-4 py-3 text-slate-600">{inr(s.amountPaise)}</td>
+            <tr key={s.id} className="hover:bg-ink-50">
+              <td className="px-4 py-3 font-medium text-ink-700">{fmtDate(s.periodStart)} – {fmtDate(s.periodEnd)}</td>
+              <td className="px-4 py-3 text-ink-600">{s.orders?.length ?? 0}</td>
+              <td className="px-4 py-3 text-ink-600">{inr(s.amountPaise)}</td>
               <td className="px-4 py-3"><Badge status={s.status} /></td>
-              <td className="px-4 py-3 text-slate-500">{fmtDate(s.createdAt)}</td>
+              <td className="px-4 py-3 text-ink-500">{fmtDate(s.createdAt)}</td>
             </tr>
           ))}
         </Table>
